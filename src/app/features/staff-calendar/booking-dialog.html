@@ -1,0 +1,241 @@
+<div class="dialog-heading">
+  <h2 mat-dialog-title>
+    {{
+      creatingCustomer()
+        ? 'Novo cliente'
+        : editing()
+          ? data.appointment
+            ? 'Reagendar atendimento'
+            : 'Agendar atendimento'
+          : 'Detalhes do atendimento'
+    }}
+  </h2>
+  <button
+    matIconButton
+    mat-dialog-close
+    aria-label="Fechar"
+    matTooltip="Fechar"
+    [disabled]="saving()"
+  >
+    <mat-icon svgIcon="close" />
+  </button>
+</div>
+<mat-dialog-content>
+  @if (message()) {
+    <p role="alert" class="form-message">{{ message() }}</p>
+  }
+  @if (creatingCustomer()) {
+    <form id="new-customer" (ngSubmit)="saveCustomer()" #customerForm="ngForm" class="dialog-form">
+      <mat-form-field appearance="outline"
+        ><mat-label>Nome do cliente</mat-label
+        ><input
+          matInput
+          name="name"
+          [(ngModel)]="newCustomer.name"
+          maxlength="200"
+          required
+        /><mat-error>Informe o nome.</mat-error></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>E-mail (opcional)</mat-label
+        ><input
+          matInput
+          name="email"
+          [(ngModel)]="newCustomer.email"
+          type="email"
+          email
+          maxlength="320"
+        /><mat-error>Informe um e-mail válido.</mat-error></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>Telefone (opcional)</mat-label
+        ><input matInput name="phone" [(ngModel)]="newCustomer.phone" type="tel" maxlength="40"
+      /></mat-form-field>
+      <p class="muted">
+        Com o e-mail da conta Google, o cliente poderá consultar a reserva em Meus agendamentos.
+      </p>
+      <button matButton="filled" type="submit" [disabled]="customerForm.invalid || saving()">
+        Salvar e selecionar cliente
+      </button>
+      <button matButton type="button" (click)="creatingCustomer.set(false)" [disabled]="saving()">
+        Voltar ao agendamento
+      </button>
+    </form>
+  } @else if (editing()) {
+    <form id="panel-booking" class="dialog-form" (ngSubmit)="save()" #bookingForm="ngForm">
+      <div class="customer-line">
+        <mat-form-field appearance="outline">
+          <mat-label>Cliente</mat-label>
+          <input
+            matInput
+            name="customer"
+            [ngModel]="customerText()"
+            (ngModelChange)="searchCustomers($event)"
+            [matAutocomplete]="customerAuto"
+            required
+          />
+          <mat-autocomplete
+            #customerAuto="matAutocomplete"
+            [displayWith]="displayCustomer"
+            (optionSelected)="selectCustomer($event.option.value)"
+          >
+            @for (c of customers(); track c.id) {
+              <mat-option [value]="c">{{ c.name }} {{ c.phone ? '· ' + c.phone : '' }}</mat-option>
+            } @empty {
+              <mat-option disabled>Nenhum cliente encontrado. Use Novo cliente.</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint>Selecione um cliente da lista.</mat-hint>
+        </mat-form-field>
+        <button matButton type="button" (click)="creatingCustomer.set(true); message.set('')">
+          <mat-icon svgIcon="add" /> Novo cliente
+        </button>
+      </div>
+      <app-search-select
+        name="service"
+        label="Serviço"
+        [options]="serviceOptions()"
+        [ngModel]="form.serviceId"
+        (ngModelChange)="serviceChanged($event)"
+        required
+      />
+      <app-search-select
+        name="professional"
+        label="Profissional"
+        [options]="professionalOptions()"
+        [(ngModel)]="form.membershipId"
+        (ngModelChange)="loadSlots()"
+        required
+      />
+      <div class="two-fields">
+        <mat-form-field appearance="outline"
+          ><mat-label>Data</mat-label
+          ><input
+            matInput
+            name="date"
+            [matDatepicker]="datePicker"
+            [ngModel]="selectedDate"
+            (ngModelChange)="changeDate($event)"
+            required
+          /><mat-datepicker-toggle matIconSuffix [for]="datePicker" /><mat-datepicker
+            #datePicker
+          /><mat-error>Escolha uma data válida.</mat-error></mat-form-field
+        >
+        <app-search-select
+          name="duration"
+          label="Duração"
+          [options]="durations"
+          [(ngModel)]="form.durationMinutes"
+          (ngModelChange)="loadSlots()"
+          required
+        />
+      </div>
+      <div class="two-fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Hora</mat-label>
+          <input
+            matInput
+            name="time"
+            [ngModel]="timeText()"
+            (ngModelChange)="timeText.set($event)"
+            [matAutocomplete]="timeAuto"
+            placeholder="Escolha ou filtre um horário"
+            [disabled]="loadingSlots() || !form.membershipId"
+            required
+          />
+          <mat-autocomplete #timeAuto="matAutocomplete">
+            @for (start of timeOptions(); track start) {
+              <mat-option [value]="start | zonedDate: data.timeZone : 'time'">{{
+                start | zonedDate: data.timeZone : 'time'
+              }}</mat-option>
+            } @empty {
+              <mat-option disabled>Nenhum horário disponível</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint>{{
+            loadingSlots() ? 'Consultando horários…' : 'Escolha um horário oferecido na lista.'
+          }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline"
+          ><mat-label>Valor (R$)</mat-label
+          ><input
+            matInput
+            name="price"
+            type="number"
+            [(ngModel)]="form.price"
+            min="0"
+            max="999999.99"
+            step="0.01"
+            required
+          /><mat-error>Informe um valor válido.</mat-error></mat-form-field
+        >
+      </div>
+      <p class="muted">Os ajustes de valor e duração valem somente para este atendimento.</p>
+      @if (timeText() && !startsAt() && !loadingSlots()) {
+        <p role="alert">Selecione um dos horários disponíveis.</p>
+      }
+      <button
+        matButton="filled"
+        type="submit"
+        [disabled]="bookingForm.invalid || !customer() || !startsAt() || saving() || loadingSlots()"
+      >
+        {{
+          saving()
+            ? 'Salvando…'
+            : data.appointment
+              ? 'Confirmar reagendamento'
+              : 'Confirmar agendamento'
+        }}
+      </button>
+    </form>
+  } @else if (data.appointment; as a) {
+    <dl class="detail-list">
+      <div>
+        <dt>Cliente</dt>
+        <dd>{{ a.customerName }}</dd>
+      </div>
+      <div>
+        <dt>Serviço</dt>
+        <dd>{{ a.serviceName }}</dd>
+      </div>
+      <div>
+        <dt>Profissional</dt>
+        <dd>{{ a.professionalName }}</dd>
+      </div>
+      <div>
+        <dt>Data e hora</dt>
+        <dd>{{ a.startsAt | zonedDate: data.timeZone }}</dd>
+      </div>
+      <div>
+        <dt>Duração</dt>
+        <dd>{{ a.durationMinutes }} minutos</dd>
+      </div>
+      <div>
+        <dt>Valor</dt>
+        <dd>{{ a.price ?? 0 | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+      </div>
+      <div>
+        <dt>Situação</dt>
+        <dd>{{ a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado' }}</dd>
+      </div>
+    </dl>
+    @if (a.status === 'Confirmed' && data.canManage && !cancelling()) {
+      <button matButton="filled" (click)="editing.set(true)">Reagendar</button>
+    }
+    @if (data.canCancel && !cancelling()) {
+      <button matButton (click)="cancelling.set(true)">Cancelar atendimento</button>
+    }
+    @if (cancelling()) {
+      <mat-form-field appearance="outline"
+        ><mat-label>Motivo do cancelamento</mat-label
+        ><textarea matInput [(ngModel)]="reason" maxlength="2000" required></textarea>
+      </mat-form-field>
+      <button matButton="filled" [disabled]="!reason.trim() || saving()" (click)="cancel()">
+        Confirmar cancelamento
+      </button>
+      <button matButton [disabled]="saving()" (click)="cancelling.set(false)">
+        Manter reserva
+      </button>
+    }
+  }
+</mat-dialog-content>

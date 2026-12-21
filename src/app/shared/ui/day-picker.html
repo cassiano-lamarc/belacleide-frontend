@@ -1,0 +1,33 @@
+<div class="date-navigation">
+  <button
+    matIconButton
+    aria-label="Dia anterior"
+    matTooltip="Dia anterior"
+    (click)="moveDay(-1)"
+    [disabled]="!selectedDate() || (!!min() && value() <= min())"
+  >
+    <mat-icon svgIcon="chevron_left" />
+  </button>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ label() }}</mat-label><input
+      matInput
+      [min]="minimum()"
+      [readonly]="!!min()"
+      (click)="min() && picker.open()"
+      [matDatepicker]="picker"
+      [ngModel]="selectedDate()"
+      (ngModelChange)="setDate($event)"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="picker" /><mat-datepicker #picker />
+  </mat-form-field>
+  <button
+    matIconButton
+    aria-label="Próximo dia"
+    matTooltip="Próximo dia"
+    (click)="moveDay(1)"
+    [disabled]="!selectedDate()"
+  >
+    <mat-icon svgIcon="chevron_right" />
+  </button>
+  <button matButton (click)="today.emit()">Hoje</button>
+</div>

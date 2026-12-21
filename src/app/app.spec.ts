@@ -1,0 +1,43 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
+import { AuthService } from './core/auth/auth.service';
+import { environment } from '../environments/environment';
+describe('Application shell', () => {
+  it('shows the booking navigation and Google login for a visitor', async () => {
+    sessionStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Entrar com Google');
+    expect(fixture.nativeElement.querySelector('nav').textContent).toContain('Agendar');
+  });
+  it('logs out locally and redirects to login immediately even if the server fails', () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const app = TestBed.createComponent(App).componentInstance;
+    const auth = TestBed.inject(AuthService);
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    auth.token.set('access-token');
+    auth.identity.set({
+      user: { id: 'u', name: 'Ana', email: 'ana@example.com' },
+      memberships: [],
+    });
+    app.logout();
+    expect(auth.signedIn()).toBe(false);
+    expect(auth.identity()).toBeNull();
+    expect(navigation).toHaveBeenCalledWith('/login/cliente', { replaceUrl: true });
+    TestBed.inject(HttpTestingController)
+      .expectOne(environment.apiUrl + '/auth/logout')
+      .flush(null, { status: 500, statusText: 'Server error' });
+    expect(auth.signedIn()).toBe(false);
+    TestBed.inject(HttpTestingController).verify();
+  });
+});

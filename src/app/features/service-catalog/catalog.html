@@ -1,0 +1,253 @@
+<div class="page">
+  <app-workspace-nav />
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">CADA CUIDADO TEM SEU TEMPO</p>
+      <h1>{{ tenant.admin() ? 'Catálogo de serviços' : 'Meus serviços e horários' }}</h1>
+      <p>
+        {{
+          !tenant.admin()
+            ? 'Escolha os serviços que você atende e organize sua disponibilidade.'
+            : 'Ative os serviços do salão e defina a duração de cada atendimento.'
+        }}
+      </p>
+    </div>
+    @if (tenant.performsServices()) {
+      <button matButton class="button" [disabled]="saving()" (click)="saveMine()">
+        Salvar meus serviços
+      </button>
+    }
+  </div>
+  @if (!tenant.id() || (!tenant.admin() && !tenant.performsServices())) {
+    <section class="panel empty">
+      Selecione um estabelecimento com acesso de Admin ou habilitação para atendimentos.
+    </section>
+  } @else {
+    <div class="stack">
+      @if (tenant.admin()) {
+        <section class="panel">
+          <h2>Criar serviço próprio</h2>
+          <form class="form-grid" (ngSubmit)="createService()" #serviceNgForm="ngForm">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-label>Nome</mat-label
+              ><input
+                matInput
+                #materialField1="ngModel"
+                name="serviceName"
+                [(ngModel)]="serviceForm.name"
+                required
+                maxlength="200"
+              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+            >
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-label>Categoria</mat-label
+              ><input
+                matInput
+                #materialField2="ngModel"
+                name="serviceCategory"
+                [(ngModel)]="serviceForm.category"
+                required
+                maxlength="100"
+              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+            >
+            <label class="field"
+              >Duração (min)<app-search-select
+                name="serviceDuration"
+                [(ngModel)]="serviceForm.durationMinutes"
+                label="Duração"
+                [options]="durationOptions"
+                required
+            /></label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Valor (R$)</mat-label>
+              <input
+                matInput
+                type="number"
+                name="servicePrice"
+                [(ngModel)]="serviceForm.price"
+                min="0"
+                max="999999.99"
+                step="0.01"
+                required
+              />
+              <mat-error>Informe um valor válido, maior ou igual a zero.</mat-error>
+            </mat-form-field>
+            <button matButton class="button" [disabled]="serviceNgForm.invalid || saving()">
+              Criar serviço
+            </button>
+          </form>
+          <button matButton class="text-button" [disabled]="saving()" (click)="seedCatalog()">
+            Adicionar itens ausentes do catálogo padrão
+          </button>
+          <p class="note">
+            Serviços próprios pertencem somente a este estabelecimento. Associe os profissionais na
+            área Equipe.
+          </p>
+        </section>
+      }
+      @for (category of categories(); track category) {
+        <section class="panel">
+          <h2>{{ category }}</h2>
+          <div class="catalog-list">
+            @for (s of inCategory(category); track s.id) {
+              <div class="catalog-row">
+                <div class="catalog-name">
+                  <span class="catalog-symbol">✧</span>
+                  <div>
+                    <strong>{{ s.name }}</strong><small>{{ s.durationMinutes }} minutos</small>
+                  </div>
+                </div>
+                @if (tenant.admin()) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Valor (R$)</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      [ngModel]="draft(s).price ?? 0"
+                      (ngModelChange)="changeService(s.id, 'price', $event)"
+                      min="0"
+                      max="999999.99"
+                      step="0.01"
+                      required
+                    />
+                    <mat-error>Informe um valor válido, maior ou igual a zero.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic"
+                    ><mat-label>Nome</mat-label
+                    ><input
+                      matInput
+                      #materialField3="ngModel"
+                      [ngModel]="draft(s).name"
+                      (ngModelChange)="changeService(s.id, 'name', $event)"
+                      maxlength="200"
+                    /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+                  >
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic"
+                    ><mat-label>Categoria</mat-label
+                    ><input
+                      matInput
+                      #materialField4="ngModel"
+                      [ngModel]="draft(s).category"
+                      (ngModelChange)="changeService(s.id, 'category', $event)"
+                      maxlength="100"
+                    /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+                  >
+                  <label class="field duration-field"
+                    >Duração (min)<app-search-select
+                      [ngModel]="draft(s).durationMinutes"
+                      (ngModelChange)="changeService(s.id, 'durationMinutes', $event)"
+                      label="Duração"
+                      [options]="durationOptions" /></label
+                  ><label class="checkbox"
+                    ><input
+                      type="checkbox"
+                      [ngModel]="draft(s).active"
+                      (ngModelChange)="changeService(s.id, 'active', $event)"
+                    />Ativo</label
+                  ><button matButton class="button button-small button-outline" (click)="save(s)">
+                    Salvar
+                  </button>
+                }
+                @if (tenant.performsServices()) {
+                  <label class="checkbox"
+                    ><input
+                      type="checkbox"
+                      [ngModel]="selected().includes(s.id)"
+                      (ngModelChange)="toggle(s.id, $event)"
+                    />Eu atendo</label
+                  >
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+      @if (tenant.performsServices()) {
+        <section class="panel">
+          <h2>Um tempo para você</h2>
+          <p class="muted">
+            Remova períodos da sua disponibilidade. Você pode bloquear uma data ou repetir o
+            bloqueio toda semana.
+          </p>
+          <form class="block-form" (ngSubmit)="addBlock()" #blockNgForm="ngForm">
+            <label class="checkbox"
+              ><input name="recurring" type="checkbox" [(ngModel)]="blockForm.recurring" />Repetir
+              semanalmente</label
+            >
+            <div class="form-grid">
+              @if (blockForm.recurring) {
+                <label class="field"
+                  >Dia da semana<app-search-select
+                    name="day"
+                    [(ngModel)]="blockForm.day"
+                    label="Dia da semana"
+                    [options]="dayOptions"
+                /></label>
+              } @else {
+                <mat-form-field appearance="outline" subscriptSizing="dynamic"
+                  ><mat-label>Data</mat-label
+                  ><input
+                    matInput
+                    #materialField5="ngModel"
+                    type="date"
+                    name="date"
+                    [(ngModel)]="blockForm.date"
+                    required
+                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+                >
+              }
+              <div class="row">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic"
+                  ><mat-label>Das</mat-label
+                  ><input
+                    matInput
+                    #materialField6="ngModel"
+                    type="time"
+                    name="start"
+                    [(ngModel)]="blockForm.start"
+                    required
+                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+                ><mat-form-field appearance="outline" subscriptSizing="dynamic"
+                  ><mat-label>Até</mat-label
+                  ><input
+                    matInput
+                    #materialField7="ngModel"
+                    type="time"
+                    name="end"
+                    [(ngModel)]="blockForm.end"
+                    required
+                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+                >
+              </div>
+            </div>
+            <button
+              matButton
+              class="button button-outline"
+              [disabled]="blockNgForm.invalid || saving()"
+            >
+              {{ saving() ? 'Salvando…' : 'Bloquear período' }}
+            </button>
+          </form>
+          <div class="divider"></div>
+          <h3>Meus períodos bloqueados</h3>
+          @for (b of blocks(); track b.id) {
+            <div class="row spread block-row">
+              <span
+                >{{ b.date ?? 'Toda semana · ' + days[b.dayOfWeek!] }} ·
+                {{ minuteLabel(b.startMinute) }} às {{ minuteLabel(b.endMinute) }}</span
+              ><button matButton class="text-button" (click)="removeBlock(b.id)">
+                Remover bloqueio
+              </button>
+            </div>
+          } @empty {
+            <p class="muted">Nenhum período bloqueado.</p>
+          }
+          <p class="note">
+            Os bloqueios afetam apenas sua agenda neste estabelecimento. Reservas já confirmadas
+            continuam na agenda.
+          </p>
+        </section>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,223 @@
+<div class="page management-page">
+  <app-workspace-nav />
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">SUA AGENDA, ORGANIZADA</p>
+      <h1>Minha agenda</h1>
+      <p class="muted">Um dia de cada vez, cada cuidado no seu lugar.</p>
+    </div>
+    <div class="row">
+      <button matButton [disabled]="!snapshot()" (click)="showNotices.set(!showNotices())">
+        <mat-icon svgIcon="notifications" /> Avisos
+        @if (unread()) {
+          <span class="badge">{{ unread() }}</span>
+        }
+      </button>
+      @if (tenant.admin()) {
+        <a matButton routerLink="/estabelecimento" fragment="funcionamento"
+          ><mat-icon svgIcon="settings" /> Configurar agenda</a
+        >
+      }
+      @if (canManage()) {
+        <button matButton="filled" [disabled]="!snapshot()" (click)="open()">
+          <mat-icon svgIcon="add" /> Agendar
+        </button>
+      }
+    </div>
+  </div>
+  <section class="next-appointment panel" aria-label="Próximo atendimento" aria-live="polite">
+    <span class="next-icon"><mat-icon svgIcon="schedule" /></span>
+    <div>
+      <p class="eyebrow">PRÓXIMO ATENDIMENTO · HOJE</p>
+      @if (snapshot()?.nextAppointment; as next) {
+        <h2>
+          {{ next.startsAt | zonedDate: snapshot()!.timeZone : 'time' }} · {{ next.customerName }}
+        </h2>
+        <p>{{ next.serviceName }}</p>
+      } @else if (loading()) {
+        <p>Consultando os próximos atendimentos…</p>
+      } @else if (!failed()) {
+        <h2>Não há mais atendimentos hoje.</h2>
+      } @else {
+        <p>Não foi possível consultar os próximos atendimentos.</p>
+      }
+    </div>
+  </section>
+  @if (showNotices()) {
+    <section class="panel notices-panel">
+      <h2>Avisos de agendamento</h2>
+      @if (noticesFailed()) {
+        <p role="alert">Não foi possível atualizar os avisos.</p>
+      }
+      @for (notice of notices(); track notice.id) {
+        <div class="row spread notice-row">
+          <div>
+            <strong>{{ notice.customerName }}</strong>
+            <p>{{ notice.serviceName }} · {{ notice.startsAt | zonedDate: notice.timeZone }}</p>
+          </div>
+          <button matButton [disabled]="notice.read" (click)="markRead(notice)">
+            {{ notice.read ? 'Lido' : 'Marcar como lido' }}
+          </button>
+        </div>
+      } @empty {
+        <p class="muted">Nenhum aviso por enquanto.</p>
+      }
+    </section>
+  }
+  <section class="panel agenda-panel">
+    <div class="agenda-toolbar">
+      <app-day-picker
+        label="Data da agenda"
+        [value]="displayedDate()"
+        (changed)="date.set($event)"
+        (today)="today()"
+      />
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="client-search"
+        ><mat-label>Buscar cliente nesta data</mat-label
+        ><mat-icon matIconPrefix svgIcon="search" /><input
+          matInput
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+      /></mat-form-field>
+      @if ((snapshot()?.professionals?.length ?? 0) > 1) {
+        <app-search-select
+          label="Profissional"
+          [options]="professionalOptions()"
+          [ngModel]="professional()"
+          (ngModelChange)="professional.set($event)"
+        />
+      }
+      <button
+        matIconButton
+        aria-label="Atualizar agenda"
+        matTooltip="Atualizar agenda"
+        (click)="refresh()"
+      >
+        <mat-icon svgIcon="refresh" />
+      </button>
+    </div>
+    <div class="agenda-legend">
+      <span class="free">Livre</span><span class="busy">Ocupado</span
+      ><span class="off">Fora do expediente ou bloqueado</span>
+    </div>
+    @if (loading()) {
+      <p role="status">Carregando agenda…</p>
+    } @else if (failed()) {
+      <p role="alert">Não foi possível carregar a agenda. Tente atualizar.</p>
+    } @else {
+      <div class="desktop-agenda">
+        @if (professionals().length) {
+          <div class="agenda-scroll">
+            <table class="day-grid" [style.min-width.px]="84 + professionals().length * 180">
+              <caption class="sr-only">
+                Agenda diária por profissional
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Horário</th>
+                  @for (p of professionals(); track p.id) {
+                    <th scope="col">
+                      {{ p.name }}<small>{{ p.jobTitle }}</small>
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (minute of minutes(); track minute) {
+                  <tr>
+                    <th scope="row">{{ minuteLabel(minute) }}</th>
+                    @for (p of professionals(); track p.id) {
+                      @let appointment = appointmentAt(p, minute);
+                      <td
+                        [class.occupied]="!!appointment"
+                        [class.outside]="!appointment && !isWorking(p, minute)"
+                      >
+                        @if (appointment) {
+                          <button
+                            class="grid-booking"
+                            [class.filtered]="!matches(appointment)"
+                            (click)="open(appointment)"
+                            [attr.aria-label]="
+                              appointment.customerName +
+                              ', ' +
+                              appointment.serviceName +
+                              ', ' +
+                              minuteLabel(minute) +
+                              ', confirmado'
+                            "
+                          >
+                            @if (isFirstBlock(appointment, minute)) {
+                              <strong>{{ appointment.customerName }}</strong><span>{{
+                                appointment.serviceName
+                              }}</span
+                              ><small
+                                >{{
+                                  appointment.startsAt | zonedDate: snapshot()!.timeZone : 'time'
+                                }}
+                                · Confirmado</small
+                              >
+                            } @else {
+                              <span class="continued">Em atendimento</span>
+                            }
+                          </button>
+                        } @else if (isWorking(p, minute)) {
+                          <button
+                            class="free-slot"
+                            [disabled]="!canManage()"
+                            (click)="open(undefined, p, minute)"
+                            [attr.aria-label]="
+                              'Agendar às ' + minuteLabel(minute) + ' com ' + p.name
+                            "
+                          >
+                            Livre <mat-icon svgIcon="add" />
+                          </button>
+                        } @else {
+                          <span class="off-label">—</span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p>Nenhum profissional habilitado para atendimentos. Configure a equipe para começar.</p>
+        }
+      </div>
+      @if (cancelledRows().length) {
+        <details class="desktop-agenda cancelled-list">
+          <summary>Atendimentos cancelados nesta data ({{ cancelledRows().length }})</summary>
+          @for (a of cancelledRows(); track a.id) {
+            <button matButton (click)="open(a)">
+              {{ a.startsAt | zonedDate: a.timeZone : 'time' }} · {{ a.customerName }} ·
+              {{ a.serviceName }} · Cancelado
+            </button>
+          }
+        </details>
+      }
+      <div class="mobile-agenda">
+        @for (a of rows(); track a.id) {
+          <button class="mobile-appointment" (click)="open(a)">
+            <strong class="appointment-time">{{
+              a.startsAt | zonedDate: a.timeZone : 'time'
+            }}</strong>
+            <span
+              ><strong>{{ a.customerName }}</strong
+              ><span>{{ a.serviceName }}</span
+              ><small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small></span
+            >
+            <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
+              a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
+            }}</span>
+          </button>
+        } @empty {
+          <p class="empty">Nenhum atendimento nesta data para os filtros selecionados.</p>
+        }
+      </div>
+      @if (query() && !rows().length) {
+        <p role="status">Nenhum cliente corresponde à busca nesta data.</p>
+      }
+    }
+  </section>
+</div>

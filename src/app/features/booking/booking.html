@@ -1,0 +1,409 @@
+<div class="page booking-page">
+  @if (unavailable()) {
+    <section class="panel" role="alert">
+      <h1>Agenda indisponível</h1>
+      <p>Este link é inválido ou o estabelecimento não está ativo.</p>
+      <a routerLink="/">Encontrar um estabelecimento</a>
+    </section>
+  } @else {
+    @if (linkToken() && loading() && !establishment()) {
+      <p role="status">Carregando estabelecimento…</p>
+    }
+    @if (establishment() && auth.signedIn()) {
+      <header class="panel">
+        <strong>{{ establishment()?.name }}</strong>
+      </header>
+      <mat-tab-group
+        [selectedIndex]="showMyBookings() ? 1 : 0"
+        (selectedIndexChange)="selectTab($event)"
+        animationDuration="0ms"
+      >
+        <mat-tab label="Agendar"
+          ><ng-template matTabContent><ng-container *ngTemplateOutlet="flow" /></ng-template
+        ></mat-tab>
+        <mat-tab label="Meus agendamentos" [disabled]="submitting()"
+          ><ng-template matTabContent>
+            <app-customer-bookings
+              [establishmentId]="establishment()!.id"
+              (reschedule)="another()"
+            /> </ng-template
+        ></mat-tab>
+      </mat-tab-group>
+    } @else {
+      <ng-container *ngTemplateOutlet="flow" />
+    }
+    <ng-template #flow>
+      @if (completed()) {
+        <section class="panel confirmation">
+          <div class="success-icon">✓</div>
+          <p class="eyebrow">TUDO CERTO</p>
+          <h1>Seu momento está reservado.</h1>
+          <p>Seu agendamento foi realizado com sucesso. Deseja agendar outro serviço?</p>
+          <div class="confirmation-detail">
+            <strong>{{ service()?.name }}</strong><span
+              >{{ professional()?.name }} · {{ date() | date: 'dd/MM/yyyy' }} às {{ time() }}</span
+            ><span>{{ establishment()?.name }}</span>
+          </div>
+          <div class="row">
+            <button matButton class="button" (click)="another()">Agendar outro serviço</button
+            ><button matButton class="button button-outline" (click)="selectTab(1)">
+              Meus agendamentos
+            </button>
+          </div>
+        </section>
+      } @else {
+        @if (!establishment() && !linkToken()) {
+          <section class="panel">
+            <h1>Encontre um estabelecimento</h1>
+            <p class="muted">Cuidar de você pode ser simples.</p>
+            <form (ngSubmit)="search()" class="discovery-search">
+              <mat-form-field appearance="outline">
+                <mat-label>Buscar estabelecimento ou endereço</mat-label>
+                <input
+                  matInput
+                  name="searchQuery"
+                  [ngModel]="query"
+                  (ngModelChange)="changeQuery($event)"
+                  placeholder="Salvador, Cajazeiras ou Salão Cleide"
+                  [matAutocomplete]="searchAuto"
+                />
+                <mat-autocomplete
+                  #searchAuto="matAutocomplete"
+                  [displayWith]="displaySuggestion"
+                  (optionSelected)="selectSearchSuggestion($event.option.value)"
+                >
+                  @for (e of suggestions(); track e.id) {
+                    <mat-option [value]="e"
+                      ><strong>{{ e.name }}</strong
+                      ><br />{{ e.address }}</mat-option
+                    >
+                  }
+                </mat-autocomplete>
+              </mat-form-field>
+              <div class="row">
+                <button matIconButton type="submit" aria-label="Pesquisar" matTooltip="Pesquisar">
+                  <mat-icon svgIcon="search" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="locate()"
+                  aria-label="Usar minha localização"
+                  matTooltip="Usar minha localização"
+                >
+                  <mat-icon svgIcon="my_location" />
+                </button>
+              </div>
+            </form>
+            <p role="status">{{ locationMessage() }}</p>
+            <app-discovery-map
+              [items]="suggestions().length ? suggestions() : establishments()"
+              [position]="position()"
+              [follow]="followPosition()"
+              (choose)="openProfile($event)"
+            />
+            @if (loading()) {
+              <p role="status">Buscando estabelecimentos…</p>
+            } @else if (failed()) {
+              <p role="alert">
+                Não foi possível carregar os resultados. Tente pesquisar novamente.
+              </p>
+            }
+            @if (searched() && query.trim() && !loading() && !failed() && !total()) {
+              <p role="status">Nenhum estabelecimento encontrado.</p>
+            }
+            @for (e of establishments(); track e.id) {
+              <article class="panel">
+                <h3>{{ e.name }}</h3>
+                <p>{{ e.type }}</p>
+                <p>{{ e.address }}</p>
+                @if (e.distanceKm != null) {
+                  <p>Aproximadamente {{ e.distanceKm?.toFixed(1) }} km</p>
+                }
+                <button matButton class="button" (click)="openProfile(e.id)">
+                  Ver estabelecimento
+                </button>
+              </article>
+            }
+            @if (searched() && !loading() && !failed() && total() > 0) {
+              <mat-paginator
+                [length]="total()"
+                [pageSize]="12"
+                [pageIndex]="page() - 1"
+                [hidePageSize]="true"
+                (page)="search($event.pageIndex + 1)"
+                aria-label="Resultados da busca"
+              />
+            }
+          </section>
+        }
+        @if (establishment()) {
+          <div class="booking-heading">
+            <div>
+              <p class="eyebrow">AGENDE SEU CUIDADO</p>
+              <h2>Qual vai ser o seu momento de hoje?</h2>
+            </div>
+          </div>
+        }
+        @if (establishment()) {
+          <section class="panel">
+            <h2>{{ establishment()?.name }}</h2>
+            <p>{{ establishment()?.type }} · {{ establishment()?.address }}</p>
+            <h3>Horários de funcionamento</h3>
+            @for (p of periods(); track $index) {
+              <p>
+                {{ days[p.dayOfWeek] }}: {{ openingMinute(p.startMinute) }} às
+                {{ openingMinute(p.endMinute) }}
+              </p>
+            }
+            @if (!linkToken() && !submitting()) {
+              <a class="text-button" routerLink="/" (click)="establishment.set(null); search()"
+                >Escolher outro estabelecimento</a
+              >
+            }
+          </section>
+          <div
+            class="booking-layout"
+            [attr.inert]="submitting() ? '' : null"
+            [attr.aria-busy]="submitting()"
+          >
+            <section class="booking-main">
+              <ol class="steps" aria-label="Etapas do agendamento">
+                @for (label of steps; track label; let i = $index) {
+                  <li [class.current]="step() === i" [class.passed]="step() > i">
+                    <button type="button" [disabled]="i > step()" (click)="step.set(i)">
+                      <span>{{ step() > i ? '✓' : i + 1 }}</span>{{ label }}
+                    </button>
+                  </li>
+                }
+              </ol>
+              @if (step() === 0) {
+                <div class="section-title">
+                  <h2>Escolha um serviço</h2>
+                  <span>{{ services().length }} cuidados para você</span>
+                </div>
+                <div class="category-tabs" aria-label="Categorias">
+                  @for (c of categories(); track c) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="category() === c"
+                      [class.selected]="category() === c"
+                      (click)="category.set(c)"
+                    >
+                      {{ c }}
+                    </button>
+                  }
+                </div>
+                @if (loading()) {
+                  <p class="loading" role="status">Carregando serviços…</p>
+                }
+                <div class="service-grid">
+                  @for (s of visibleServices(); track s.id) {
+                    <button
+                      type="button"
+                      class="service-card"
+                      [attr.aria-pressed]="service()?.id === s.id"
+                      (click)="chooseService(s)"
+                    >
+                      <span class="service-icon">{{
+                        s.category === 'Cabelo' ? '✂' : s.category === 'Unhas' ? '❋' : '✧'
+                      }}</span><span class="service-copy"
+                        ><small>{{ s.category }}</small
+                        ><strong>{{ s.name }}</strong
+                        ><span
+                          >◷ {{ s.durationMinutes }} min de cuidado ·
+                          {{ s.price ?? 0 | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</span
+                        ></span
+                      ><span class="service-plus">+</span>
+                    </button>
+                  } @empty {
+                    @if (!loading()) {
+                      <p class="empty">Nenhum serviço disponível nesta categoria.</p>
+                    }
+                  }
+                </div>
+              }
+              @if (step() === 1) {
+                <h2>Com quem você quer se cuidar?</h2>
+                <p class="muted">Profissionais que atendem {{ service()?.name.toLowerCase() }}.</p>
+                <div class="professional-grid">
+                  @for (p of professionals(); track p.id) {
+                    <button
+                      type="button"
+                      class="professional-card"
+                      [disabled]="loading()"
+                      [attr.aria-pressed]="professional()?.id === p.id"
+                      (click)="chooseProfessional(p)"
+                    >
+                      <span class="professional-avatar" aria-hidden="true">{{
+                        p.name.slice(0, 1)
+                      }}</span>
+                      <span class="professional-info"
+                        ><strong>{{ p.name }}</strong
+                        ><span>{{ p.jobTitle }}</span
+                        ><small>{{
+                          professional()?.id === p.id ? '✓ Selecionado' : 'Selecionar profissional'
+                        }}</small></span
+                      >
+                    </button>
+                  } @empty {
+                    <p class="empty">
+                      {{
+                        loading()
+                          ? 'Buscando profissionais…'
+                          : 'Ainda não há profissionais habilitados para este serviço.'
+                      }}
+                    </p>
+                  }
+                </div>
+              }
+              @if (step() === 2) {
+                <h2>Encontre o melhor horário</h2>
+                <app-day-picker
+                  label="Qual dia fica melhor?"
+                  [value]="date()"
+                  [min]="today()"
+                  (today)="changeDate(today())"
+                  (changed)="changeDate($event)"
+                />
+                @if (bookingMessage()) {
+                  <p role="alert">{{ bookingMessage() }}</p>
+                }
+                @if (linkToken()) {
+                  @if (week(); as week) {
+                    <div class="row">
+                      <button
+                        matButton
+                        [disabled]="loading() || week.days[0].date <= week.today"
+                        (click)="moveWeek(-1)"
+                      >
+                        Semana anterior
+                      </button>
+                      <button matButton [disabled]="loading()" (click)="moveWeek(1)">
+                        Próximos sete dias
+                      </button>
+                    </div>
+                    <div class="window-list" aria-label="Sete dias de disponibilidade">
+                      @for (day of week.days; track day.date) {
+                        <button
+                          matButton
+                          class="window"
+                          [class.selected]="date() === day.date"
+                          [attr.aria-pressed]="date() === day.date"
+                          [disabled]="loading() || day.date < today()"
+                          (click)="changeDate(day.date)"
+                        >
+                          <strong>{{ dayLabel(day.date) }}</strong>
+                          <span>{{
+                            day.windows.length ? 'Consultar horários' : 'Sem horários disponíveis'
+                          }}</span>
+                        </button>
+                      }
+                    </div>
+                  } @else if (!loading()) {
+                    <button matButton class="button button-outline" (click)="loadWeek()">
+                      Consultar próximos sete dias
+                    </button>
+                  }
+                }
+                @if (loading()) {
+                  <p role="status">Consultando disponibilidade…</p>
+                } @else {
+                  <h3 class="window-heading">Horários disponíveis</h3>
+                  <div class="window-list">
+                    @for (w of visibleWindows(); track w.start) {
+                      <button
+                        matButton
+                        class="window"
+                        [class.selected]="startsAt() === w.start"
+                        [attr.aria-pressed]="startsAt() === w.start"
+                        (click)="changeTime(label(w.start))"
+                      >
+                        {{ label(w.start) }}
+                      </button>
+                    } @empty {
+                      <p class="empty">Nenhum horário livre neste dia. Experimente outra data.</p>
+                    }
+                  </div>
+                }
+              }
+              <div class="booking-bottom">
+                @if (step() > 0) {
+                  <button matButton class="text-button" (click)="step.set(step() - 1)">
+                    Voltar
+                  </button>
+                }
+                @if (step() === 2) {
+                  <button
+                    matButton
+                    class="button"
+                    [disabled]="!startsAt() || submitting()"
+                    (click)="confirm()"
+                  >
+                    {{
+                      submitting()
+                        ? 'Confirmando…'
+                        : auth.signedIn()
+                          ? 'Confirmar agendamento'
+                          : 'Entrar para confirmar'
+                    }}
+                  </button>
+                } @else {
+                  <span>✧ Um cuidado de cada vez, no seu ritmo.</span>
+                }
+              </div>
+            </section>
+            <aside class="booking-summary panel">
+              <p class="eyebrow">SEU MOMENTO</p>
+              <h2>Resumo do agendamento</h2>
+              <div class="summary-salon">
+                <span class="salon-icon">bc</span>
+                <div>
+                  <strong>{{ establishment()?.name }}</strong><small>{{
+                    establishment()?.address
+                  }}</small>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <dl>
+                <div>
+                  <dt>Serviço</dt>
+                  <dd>{{ service()?.name ?? 'Escolha seu cuidado' }}</dd>
+                </div>
+                <div>
+                  <dt>Profissional</dt>
+                  <dd>{{ professional()?.name ?? 'A escolher' }}</dd>
+                </div>
+                <div>
+                  <dt>Data</dt>
+                  <dd>{{ professional() ? (date() | date: 'dd/MM/yyyy') : 'A escolher' }}</dd>
+                </div>
+                <div>
+                  <dt>Horário</dt>
+                  <dd>{{ time() || 'A escolher' }}</dd>
+                </div>
+                @if (service()) {
+                  <div>
+                    <dt>Valor</dt>
+                    <dd>
+                      {{ service()?.price ?? 0 | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Duração</dt>
+                    <dd>{{ service()?.durationMinutes }} minutos</dd>
+                  </div>
+                }
+              </dl>
+              <div class="summary-note">
+                <span>♡</span>
+                <p>Um espaço na sua agenda.<br />Um carinho com você.</p>
+              </div>
+              <p class="summary-foot">Confirmação automática · Sem espera</p>
+            </aside>
+          </div>
+        }
+      }
+    </ng-template>
+  }
+</div>

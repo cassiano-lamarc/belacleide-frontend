@@ -1,0 +1,52 @@
+.discovery-map {
+  position: relative;
+  isolation: isolate;
+  height: clamp(320px, 46vh, 520px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.discovery-map .map-canvas {
+  height: 100%;
+  z-index: 0;
+}
+.discovery-map .map-labels {
+  position: absolute;
+  display: grid;
+  gap: 8px;
+  max-height: 124px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #351b3826;
+}
+.discovery-map .map-labels button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--plum);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.discovery-map .map-labels svg {
+  flex: none;
+}
+.discovery-map .map-labels button:is(:hover, :focus-visible) {
+  background: var(--lavender);
+  outline: 2px solid var(--plum);
+  outline-offset: -2px;
+}
+.discovery-map .leaflet-control-attribution {
+  max-width: 100%;
+  font-size: 10px;
+}

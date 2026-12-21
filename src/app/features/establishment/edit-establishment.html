@@ -1,0 +1,54 @@
+<div class="page registering">
+  @if (data(); as details) {
+    <form class="panel onboarding" (ngSubmit)="save()" #detailsForm="ngForm">
+      <h1>Editar estabelecimento</h1>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nome do estabelecimento</mat-label>
+          <input matInput name="editName" [(ngModel)]="details.name" required maxlength="200" />
+          <mat-error>Informe o nome do estabelecimento.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>CNPJ (opcional)</mat-label>
+          <input
+            matInput
+            appCnpj
+            name="editCnpj"
+            [(ngModel)]="details.cnpj"
+            pattern="[0-9./\-]{14,18}"
+          />
+          <mat-error>Informe um CNPJ válido ou deixe o campo vazio.</mat-error>
+        </mat-form-field>
+        <app-address-field [initial]="details.address" (selected)="location.set($event)" />
+        <app-search-select
+          name="editType"
+          label="Tipo"
+          [(ngModel)]="details.type"
+          [options]="options"
+          required
+        />
+      </div>
+      <div class="row">
+        <button
+          matButton
+          class="button"
+          [disabled]="
+            detailsForm.invalid || !details.name.trim() || location() === null || saving()
+          "
+        >
+          {{ saving() ? 'Salvando…' : 'Salvar alterações' }}
+        </button>
+        @if (!saving()) {
+          <a matButton [routerLink]="back">Cancelar</a>
+        }
+      </div>
+    </form>
+  } @else {
+    <p role="status">
+      {{
+        failed() ? 'Não foi possível carregar o estabelecimento.' : 'Carregando estabelecimento…'
+      }}
+    </p>
+    <a matButton [routerLink]="back">Voltar</a>
+  }
+</div>

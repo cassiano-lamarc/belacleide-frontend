@@ -1,0 +1,113 @@
+.registering {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100dvh - 160px);
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+}
+.registering .page-heading {
+  margin: 0;
+  justify-content: center;
+}
+.registering app-workspace-nav {
+  width: 100%;
+}
+.onboarding {
+  width: min(100%, 560px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.onboarding > * {
+  margin: 0;
+}
+.onboarding .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.onboarding .row {
+  justify-content: center;
+}
+.onboarding mat-form-field,
+.onboarding app-search-select {
+  text-align: left;
+}
+.establishment-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.establishment-mark {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  background: var(--lavender);
+  color: var(--plum);
+  border-radius: 20px;
+  font: 42px var(--font);
+}
+.establishment-card h2 {
+  margin-bottom: 8px;
+}
+.establishment-card p {
+  margin-bottom: 10px;
+}
+.establishment-card small {
+  color: var(--muted);
+}
+.establishment-card .badge {
+  margin-left: auto;
+}
+.opening-day {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 90px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.opening-day > strong {
+  width: 120px;
+  flex-shrink: 0;
+}
+.opening-periods {
+  display: grid;
+  gap: 12px;
+  flex: 1;
+}
+.opening-periods input {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+}
+.opening-periods span {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .opening-day {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .opening-day > strong {
+    width: 100%;
+  }
+  .opening-periods .row {
+    gap: 8px;
+  }
+  .establishment-card {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .establishment-card .badge {
+    margin-left: 0;
+  }
+  .opening-periods input {
+    padding: 8px;
+  }
+}

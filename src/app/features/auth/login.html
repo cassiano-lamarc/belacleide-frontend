@@ -1,0 +1,27 @@
+<div class="page">
+  <section class="panel login-panel">
+    <span class="login-symbol">✦</span>
+    <p class="eyebrow">BEM-VINDA AO SEU MOMENTO</p>
+    <h1>{{ area === 'estabelecimento' ? 'Área do estabelecimento' : 'Área do cliente' }}</h1>
+    <p class="muted">Entre com sua conta Google para continuar a ação escolhida.</p>
+    @if (auth.signedIn()) {
+      <p>Você já está conectado.</p>
+      <a class="button" [routerLink]="area === 'estabelecimento' ? '/area-estabelecimento' : '/'"
+        >Continuar</a
+      >
+    } @else {
+      <div #googleButton class="google-button"></div>
+      @if (!configured) {
+        <p class="note">
+          O login estará disponível após a configuração do Google Client ID nos ambientes do
+          frontend e do backend.
+        </p>
+      }
+      @if (busy()) {
+        <p role="status">Entrando…</p>
+      }
+    }
+    <p class="login-foot">Uma conta para todos os seus momentos de cuidado.</p>
+    <a class="text-button" routerLink="/">Encontrar um estabelecimento</a>
+  </section>
+</div>

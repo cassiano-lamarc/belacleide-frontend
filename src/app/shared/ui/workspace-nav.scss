@@ -1,0 +1,113 @@
+.tenant-select {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 42px;
+}
+.workspace-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.workspace-heading strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+}
+.workspace-label {
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+}
+.management-sidebar {
+  position: fixed;
+  top: 96px;
+  left: 0;
+  bottom: 0;
+  width: 250px;
+  background: #fdfbfe;
+  border-right: 1px solid var(--border);
+  padding: 24px 16px;
+  overflow-y: auto;
+  z-index: 20;
+}
+.sidebar-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 12px 20px;
+}
+.workspace-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 24px;
+  border: 0;
+}
+.workspace-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: var(--ink);
+  font-size: 15px;
+  border-radius: 10px;
+  text-decoration: none;
+  min-height: 48px;
+}
+.workspace-nav a.active {
+  color: var(--plum);
+  background: var(--lavender);
+  font-weight: 650;
+}
+.workspace-nav mat-icon {
+  width: 21px;
+  height: 21px;
+}
+.link-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  font-size: 13px;
+}
+.link-actions > button {
+  justify-self: start;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.link-actions input {
+  max-width: 100%;
+  min-width: 0;
+}
+.mobile-menu-toggle {
+  display: none;
+}
+@media (max-width: 900px) {
+  .mobile-menu-toggle {
+    display: inline-flex;
+  }
+  .management-sidebar {
+    display: none;
+    position: static;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    max-height: 65vh;
+  }
+  .management-sidebar.menu-open {
+    display: block;
+  }
+  .workspace-heading strong {
+    font-size: 18px;
+  }
+}

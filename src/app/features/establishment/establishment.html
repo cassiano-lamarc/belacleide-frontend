@@ -1,0 +1,191 @@
+<div class="page" [class.registering]="creating()">
+  <app-workspace-nav />
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">SEU ESPAÇO DE CUIDADO</p>
+      <h1>Estabelecimento</h1>
+      <p>Organize a casa para receber cada cliente.</p>
+    </div>
+    @if (tenant.id() && !creating() && !onboarding()) {
+      <button matButton class="button button-outline" (click)="creating.set(true)">
+        Cadastrar outro estabelecimento
+      </button>
+    }
+  </div>
+  @if (creating()) {
+    <form class="panel onboarding" (ngSubmit)="create()" #createForm="ngForm">
+      <h2>Vamos conhecer seu estabelecimento</h2>
+      <p class="muted">
+        Você será o Admin fundador. Cada pessoa pode participar de até 3 estabelecimentos.
+      </p>
+      <div class="form-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Nome do estabelecimento</mat-label
+          ><input
+            matInput
+            #materialField3="ngModel"
+            name="name"
+            [(ngModel)]="form.name"
+            required
+            maxlength="200"
+            placeholder="Salão Bela Cleide"
+          /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+        ><mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>CNPJ (opcional)</mat-label
+          ><input
+            matInput
+            appCnpj
+            #materialField4="ngModel"
+            name="cnpj"
+            [(ngModel)]="form.cnpj"
+            pattern="[0-9.\/\-]{14,18}"
+            placeholder="00.000.000/0001-00"
+          /><mat-error>Informe um CNPJ válido ou deixe o campo vazio.</mat-error></mat-form-field
+        ><app-address-field (selected)="address.set($event)" />
+        <app-search-select
+          name="type"
+          [(ngModel)]="form.type"
+          label="Tipo"
+          required
+          [options]="typeOptions"
+        /><mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Seu cargo</mat-label
+          ><input
+            matInput
+            #materialField6="ngModel"
+            name="jobTitle"
+            [(ngModel)]="form.jobTitle"
+            required
+            placeholder="Ex.: gerente"
+          /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+        >
+      </div>
+      <p class="note">
+        Seu estabelecimento começa com atendimento de segunda a domingo, das 09h às 22h, e um
+        catálogo inicial de serviços.
+      </p>
+      <div class="row">
+        <button matButton class="button" [disabled]="!address() || createForm.invalid || saving()">
+          {{ saving() ? 'Cadastrando…' : 'Cadastrar estabelecimento' }}
+        </button>
+        @if (tenant.id()) {
+          <button
+            matButton
+            type="button"
+            class="text-button"
+            (click)="address.set(null); creating.set(false)"
+          >
+            Voltar
+          </button>
+        }
+      </div>
+    </form>
+  } @else if (establishment(); as e) {
+    <div class="stack">
+      <section class="panel establishment-card">
+        <span class="establishment-mark">bc</span>
+        <div>
+          <h2>{{ e.name }}</h2>
+          <p class="muted">{{ e.address }}</p>
+          <small>{{ e.cnpj ? 'CNPJ ' + e.cnpj : 'CNPJ não informado' }}</small>
+        </div>
+        <span class="badge">{{ tenant.membership()?.jobTitle }}</span>
+        @if (tenant.admin()) {
+          <a
+            matButton
+            [routerLink]="['/estabelecimento', e.id, 'editar']"
+            [queryParams]="{ origem: 'painel' }"
+            ><mat-icon svgIcon="edit" /> Editar dados</a
+          >
+        }
+      </section>
+      <section class="panel">
+        <div class="row spread">
+          <div>
+            <h2 id="funcionamento" tabindex="-1">Horários de funcionamento</h2>
+            <p class="muted">A disponibilidade da equipe parte destes períodos.</p>
+          </div>
+          @if (tenant.admin()) {
+            <button matButton class="button" [disabled]="saving()" (click)="saveOpening()">
+              {{ saving() ? 'Salvando…' : 'Salvar funcionamento' }}
+            </button>
+          }
+        </div>
+        @if (!tenant.admin()) {
+          <p class="note">Somente o Admin pode alterar o funcionamento.</p>
+        }
+        @for (day of days; track day; let d = $index) {
+          <div class="opening-day">
+            <strong>{{ day }}</strong>
+            <div class="opening-periods">
+              @for (p of dayPeriods(d); track p) {
+                <div class="row">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic"
+                    ><mat-label>Abertura</mat-label
+                    ><input
+                      matInput
+                      type="time"
+                      aria-label="Abertura"
+                      [disabled]="!tenant.admin()"
+                      [ngModel]="minuteLabel(p.startMinute)"
+                      (ngModelChange)="change(p, 'startMinute', $event)" /></mat-form-field
+                  ><span>até</span
+                  ><mat-form-field appearance="outline" subscriptSizing="dynamic"
+                    ><mat-label>Fechamento</mat-label
+                    ><input
+                      matInput
+                      type="time"
+                      aria-label="Fechamento"
+                      [disabled]="!tenant.admin()"
+                      [ngModel]="minuteLabel(p.endMinute)"
+                      (ngModelChange)="change(p, 'endMinute', $event)"
+                  /></mat-form-field>
+                  @if (tenant.admin()) {
+                    <button
+                      matButton
+                      class="text-button"
+                      (click)="remove(p)"
+                      aria-label="Remover período"
+                    >
+                      Remover
+                    </button>
+                  }
+                </div>
+              } @empty {
+                <span class="muted">Fechado</span>
+              }
+            </div>
+            @if (tenant.admin()) {
+              <button
+                matIconButton
+                (click)="add(d)"
+                aria-label="Adicionar período"
+                matTooltip="Adicionar período"
+              >
+                <mat-icon svgIcon="add" />
+              </button>
+              @if (dayPeriods(d).length) {
+                <button
+                  matIconButton
+                  (click)="repeatDay(d)"
+                  aria-label="Repetir horários em todos os dias"
+                  matTooltip="Repetir horários em todos os dias"
+                >
+                  <mat-icon svgIcon="copy" />
+                </button>
+              }
+            }
+          </div>
+        }
+        <p class="note">
+          Repetir um dia substitui todas as faixas dos outros seis dias e ativa os dias fechados. A
+          cópia fica no formulário para revisão antes de salvar.
+        </p>
+        <p class="note">
+          Alterações valem para a oferta de novos horários. Os agendamentos já confirmados são
+          preservados.
+        </p>
+      </section>
+    </div>
+  }
+</div>

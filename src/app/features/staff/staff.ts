@@ -1,0 +1,313 @@
+import { MATERIAL } from '../../shared/ui/material';
+import { SearchSelect } from '../../shared/ui/search-select';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { afterNextRender, ElementRef, Injector, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { finalize, forkJoin, Subscription, switchMap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { CatalogService } from '../service-catalog/catalog.service';
+import { FeedbackService } from '../../core/http/feedback.service';
+import { Invitation, Role, Staff, Service } from '../../core/models';
+import { TenantService } from '../../core/tenant.service';
+import { WorkspaceNav } from '../../shared/ui/workspace-nav';
+import { StaffService } from './staff.service';
+@Component({
+  selector: 'app-staff',
+  imports: [...MATERIAL, MatCheckboxModule, SearchSelect, FormsModule, DatePipe, WorkspaceNav],
+  templateUrl: './staff.html',
+  styleUrl: './staff.scss',
+})
+export class StaffPage {
+  readonly roleOptions = [
+    { value: 'Provider', label: 'Prestador' },
+    { value: 'Receptionist', label: 'Recepcionista' },
+    { value: 'Admin', label: 'Admin' },
+  ];
+  readonly tenant = inject(TenantService);
+  private readonly api = inject(StaffService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly auth = inject(AuthService);
+  private readonly catalog = inject(CatalogService);
+  readonly services = signal<Service[]>([]);
+  readonly editingServices = signal<Staff | null>(null);
+  readonly selectedServices = signal<string[]>([]);
+  private readonly injector = inject(Injector);
+  private readonly servicePanel = viewChild<ElementRef<HTMLElement>>('servicePanel');
+  readonly servicesFailed = signal(false);
+  readonly eligible = computed(() =>
+    this.services()
+      .filter((s) => s.active)
+      .map((s) => s.id),
+  );
+  readonly selectedCount = computed(
+    () => this.eligible().filter((id) => this.selectedServices().includes(id)).length,
+  );
+  readonly allSelected = computed(
+    () => this.selectedCount() > 0 && this.selectedCount() === this.eligible().length,
+  );
+  readonly servicesLoading = signal(false);
+  readonly editing = signal<Staff | null>(null);
+  employee = {
+    name: '',
+    jobTitle: '',
+    performsServices: true,
+    email: '',
+    role: 'Provider' as Role,
+  };
+  readonly staff = signal<Staff[]>([]);
+  readonly invitations = signal<Invitation[]>([]);
+  readonly saving = signal(false);
+  readonly pending = computed(() =>
+    this.invitations().filter(
+      (i) => i.status === 'Pending' && new Date(i.expiresAt).getTime() > Date.now(),
+    ),
+  );
+  readonly occupied = computed(
+    () => this.staff().length + this.pending().filter((i) => !i.membershipId).length,
+  );
+  form: {
+    email: string;
+    role: Role;
+    jobTitle: string;
+    membershipId: string | null;
+    performsServices: boolean;
+  } = {
+    email: '',
+    role: 'Provider',
+    jobTitle: '',
+    membershipId: null,
+    performsServices: true,
+  };
+  private requests = new Subscription();
+  private servicesRequest?: Subscription;
+  constructor() {
+    effect((onCleanup) => {
+      onCleanup(() => {
+        this.requests.unsubscribe();
+        this.servicesRequest?.unsubscribe();
+      });
+      const id = this.tenant.id();
+      const admin = this.tenant.admin();
+      untracked(() => {
+        this.staff.set([]);
+        this.invitations.set([]);
+        this.editing.set(null);
+        this.editingServices.set(null);
+        this.form.membershipId = null;
+        if (id && (admin || this.tenant.membership()?.role === 'Receptionist')) this.load();
+      });
+    });
+  }
+  load() {
+    this.requests.unsubscribe();
+    this.requests = new Subscription();
+    const id = this.tenant.id();
+    this.requests.add(
+      this.api.list(id).subscribe({ next: (r) => this.staff.set(r), error: () => {} }),
+    );
+    if (this.tenant.admin())
+      this.requests.add(
+        this.api
+          .invitations(id)
+          .subscribe({ next: (r) => this.invitations.set(r), error: () => {} }),
+      );
+  }
+  accessState(member: Staff) {
+    if (member.userId) return 'Acesso ativo';
+    return this.pending().some((i) => i.membershipId === member.id)
+      ? 'Convite pendente'
+      : 'Sem convite';
+  }
+  role(role: Role) {
+    return { Admin: 'Admin', Receptionist: 'Recepcionista', Provider: 'Prestador' }[role];
+  }
+  staffName(id: string) {
+    return this.staff().find((m) => m.id === id)?.name ?? '';
+  }
+  invite() {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api
+      .invite(this.tenant.id(), this.form)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.form = {
+            email: '',
+            role: 'Provider',
+            jobTitle: '',
+            membershipId: null,
+            performsServices: true,
+          };
+          this.feedback.done(
+            'Convite enviado por e-mail. O acesso será vinculado após a confirmação pela conta convidada.',
+          );
+          this.load();
+        },
+        error: () => {},
+      });
+  }
+  revoke(id: string) {
+    this.api.revoke(this.tenant.id(), id).subscribe({
+      next: () => {
+        this.feedback.done('Convite revogado. Cadastros existentes foram preservados.');
+        this.load();
+      },
+      error: () => {},
+    });
+  }
+  addMyself() {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api
+      .myself(this.tenant.id())
+      .pipe(
+        switchMap(() => this.auth.refresh()),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.feedback.done(
+            'Você já pode atender mantendo seu acesso de Admin. Associe seus serviços na equipe.',
+          );
+          this.load();
+        },
+        error: () => {},
+      });
+  }
+  saveEmployee(form: NgForm) {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (this.saving()) return;
+    this.saving.set(true);
+    const request = this.editing()
+      ? this.api.update(this.tenant.id(), { ...this.editing()!, ...this.employee })
+      : this.api.create(this.tenant.id(), this.employee);
+    request
+      .pipe(
+        switchMap(() => this.auth.refresh()),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.editing.set(null);
+          this.employee = {
+            name: '',
+            jobTitle: '',
+            performsServices: true,
+            email: '',
+            role: 'Provider' as Role,
+          };
+          form.resetForm({
+            employeeName: '',
+            employeeJob: '',
+            employeeEmail: '',
+            employeeRole: this.employee.role,
+            employeePerforms: this.employee.performsServices,
+          });
+          this.feedback.done(
+            'Funcionário salvo. Se informado, o e-mail receberá o convite para acesso.',
+          );
+          this.load();
+        },
+        error: (error) => {
+          if (error.status === 502)
+            this.api.list(this.tenant.id()).subscribe({
+              next: (rows) => {
+                this.staff.set(rows);
+                const saved = rows.find(
+                  (m) =>
+                    m.email === this.employee.email.trim().toLowerCase() &&
+                    m.name === this.employee.name.trim(),
+                );
+                if (saved) this.edit(saved);
+              },
+              error: () => {},
+            });
+        },
+      });
+  }
+  edit(member: Staff) {
+    this.editing.set(member);
+    this.employee = {
+      name: member.name,
+      email: member.email ?? '',
+      role: member.role,
+      jobTitle: member.jobTitle,
+      performsServices: !!member.performsServices,
+    };
+  }
+  link(member: Staff) {
+    this.form = {
+      email: '',
+      role: 'Provider',
+      jobTitle: member.jobTitle,
+      membershipId: member.id,
+      performsServices: !!member.performsServices,
+    };
+  }
+  configureServices(member: Staff) {
+    this.servicesRequest?.unsubscribe();
+    this.servicesFailed.set(false);
+    if (this.editingServices()?.id !== member.id) this.selectedServices.set([]);
+    this.editingServices.set(member);
+    afterNextRender(
+      () => {
+        this.servicePanel()?.nativeElement.scrollIntoView?.({
+          block: 'start',
+          behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+            ? 'instant'
+            : 'smooth',
+        });
+      },
+      { injector: this.injector },
+    );
+    this.services.set([]);
+    this.servicesLoading.set(true);
+    this.servicesRequest = forkJoin({
+      services: this.catalog.list(this.tenant.id(), true),
+      selected: this.api.services(this.tenant.id(), member.id),
+    }).subscribe({
+      next: (result) => {
+        this.services.set(result.services);
+        this.selectedServices.set(result.selected);
+        this.servicesLoading.set(false);
+      },
+      error: () => {
+        this.servicesFailed.set(true);
+        this.servicesLoading.set(false);
+      },
+    });
+  }
+  toggleAll(checked: boolean) {
+    const eligible = new Set(this.eligible());
+    this.selectedServices.update((ids) =>
+      checked ? [...new Set([...ids, ...eligible])] : ids.filter((id) => !eligible.has(id)),
+    );
+  }
+  toggleService(id: string, checked: boolean) {
+    if (!this.eligible().includes(id)) return;
+    this.selectedServices.update((ids) =>
+      checked ? [...new Set([...ids, id])] : ids.filter((x) => x !== id),
+    );
+  }
+  saveServices() {
+    const member = this.editingServices();
+    if (!member || this.servicesFailed() || this.saving() || this.servicesLoading()) return;
+    this.saving.set(true);
+    this.api
+      .setServices(this.tenant.id(), member.id, this.selectedServices())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.editingServices.set(null);
+          this.feedback.done('Serviços do profissional atualizados.');
+        },
+        error: () => {},
+      });
+  }
+}

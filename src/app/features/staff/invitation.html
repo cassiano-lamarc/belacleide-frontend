@@ -1,0 +1,28 @@
+<div class="page">
+  <section class="panel invitation-card">
+    <span class="invitation-symbol">✦</span>
+    <p class="eyebrow">UM NOVO CAPÍTULO</p>
+    <h1>{{ accepted() ? 'Você faz parte da equipe.' : 'Tem um lugar para você.' }}</h1>
+    @if (accepted()) {
+      <p class="muted">Convite aceito. Acesse o painel para organizar sua rotina.</p>
+      <a class="button" routerLink="/painel">Acessar o painel</a>
+    } @else if (!token) {
+      <p class="muted">Este link não contém um convite. Solicite um novo link ao Admin.</p>
+    } @else {
+      <p class="muted">
+        Entre com a conta Google do mesmo e-mail que recebeu o convite. O link é pessoal e só pode
+        ser usado uma vez.
+      </p>
+      @if (auth.signedIn()) {
+        <p>Conectado como {{ auth.identity()?.user?.email }}.</p>
+        <button matButton class="button" [disabled]="saving()" (click)="accept()">
+          {{ saving() ? 'Aceitando…' : 'Aceitar convite' }}
+        </button>
+      } @else {
+        <a class="button" routerLink="/entrar" [queryParams]="{ returnUrl: returnUrl }"
+          >Entrar com Google</a
+        >
+      }
+    }
+  </section>
+</div>

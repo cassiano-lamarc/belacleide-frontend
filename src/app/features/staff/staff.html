@@ -1,0 +1,227 @@
+<div class="page">
+  <app-workspace-nav />
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">QUEM FAZ A BELEZA ACONTECER</p>
+      <h1>Uma equipe, muitos talentos.</h1>
+      <p>Organize os acessos e convide quem cuida junto com você.</p>
+    </div>
+    @if (tenant.admin()) {
+      <span class="badge">{{ occupied() }} de 10 vagas ocupadas</span>
+    }
+  </div>
+  @if (!tenant.id() || tenant.provider()) {
+    <section class="panel empty">
+      Esta área está disponível para Admins e recepcionistas de um estabelecimento.
+    </section>
+  } @else {
+    <div class="stack">
+      <section class="panel">
+        <h2>Equipe do estabelecimento</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Profissional</th>
+                <th>Cargo</th>
+                <th>Acesso</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of staff(); track m.id) {
+                <tr>
+                  <td>
+                    <strong
+                      >{{ m.name }}
+                      @if (m.founder) {
+                        <small class="founder">Fundador</small>
+                      }</strong
+                    ><span class="muted">{{ m.email ?? 'Sem conta de acesso' }}</span>
+                  </td>
+                  <td>{{ m.jobTitle }}</td>
+                  <td>
+                    <span class="role-badge">{{ accessState(m) }} · {{ role(m.role) }}</span>
+                    <p>
+                      {{ m.performsServices ? 'Realiza atendimentos' : 'Não realiza atendimentos' }}
+                    </p>
+                    @if (tenant.admin()) {
+                      <button matButton class="text-button" (click)="edit(m)">
+                        <mat-icon svgIcon="edit" /> Editar cadastro
+                      </button>
+                      @if (m.performsServices) {
+                        <button
+                          matButton
+                          class="text-button"
+                          [disabled]="saving()"
+                          (click)="configureServices(m)"
+                        >
+                          Associar serviços
+                        </button>
+                      }
+                      @if (!m.userId) {
+                        <button matButton class="text-button" (click)="edit(m)">
+                          Adicionar ou editar e-mail
+                        </button>
+                      }
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3">Carregando equipe…</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      @if (tenant.admin()) {
+        @if (editingServices(); as member) {
+          <section #servicePanel class="panel service-panel">
+            <h2>Serviços de {{ member.name }}</h2>
+            @if (servicesLoading()) {
+              <p role="status">Carregando serviços…</p>
+            } @else if (servicesFailed()) {
+              <p role="alert">Não foi possível carregar os serviços.</p>
+              <button matButton (click)="configureServices(member)">Tentar novamente</button>
+            } @else {
+              <mat-checkbox
+                [checked]="allSelected()"
+                [indeterminate]="selectedCount() > 0 && !allSelected()"
+                [disabled]="!eligible().length || saving()"
+                (change)="toggleAll($event.checked)"
+                >Marcar todos</mat-checkbox
+              >
+              @for (s of services(); track s.id) {
+                <mat-checkbox
+                  [disabled]="!s.active || saving()"
+                  [checked]="selectedServices().includes(s.id)"
+                  (change)="toggleService(s.id, $event.checked)"
+                  >{{ s.category }} · {{ s.name }}{{ s.active ? '' : ' (inativo)' }}</mat-checkbox
+                >
+              } @empty {
+                <p role="status">Nenhum serviço cadastrado.</p>
+              }
+            }
+            <div class="row">
+              <button
+                matButton
+                class="button"
+                [disabled]="saving() || servicesLoading() || servicesFailed() || !services().length"
+                (click)="saveServices()"
+              >
+                Salvar serviços do profissional
+              </button>
+              <button
+                matButton
+                class="text-button"
+                [disabled]="saving()"
+                (click)="editingServices.set(null)"
+              >
+                Fechar
+              </button>
+            </div>
+          </section>
+        }
+        <section class="panel">
+          <h2>Atender no meu estabelecimento</h2>
+          <p class="muted">
+            Use seu cadastro atual e mantenha o acesso de Admin, sem ocupar outra vaga.
+          </p>
+          <button
+            matButton
+            class="button button-outline"
+            [disabled]="saving() || tenant.performsServices()"
+            (click)="addMyself()"
+          >
+            Adicionar a mim mesmo
+          </button>
+        </section>
+        <section class="panel">
+          <h2>{{ editing() ? 'Editar funcionário' : 'Cadastrar membro' }}</h2>
+          <p class="muted">
+            Funcionários sem conta podem atender. Admins e recepcionistas acompanham as reservas e
+            avisam o profissional.
+          </p>
+          <form class="invite-form" (ngSubmit)="saveEmployee(employeeForm)" #employeeForm="ngForm">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-label>Nome</mat-label
+              ><input
+                matInput
+                #materialField1="ngModel"
+                name="employeeName"
+                [(ngModel)]="employee.name"
+                required
+                maxlength="200"
+              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+            >
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-label>Cargo</mat-label
+              ><input
+                matInput
+                #materialField2="ngModel"
+                name="employeeJob"
+                [(ngModel)]="employee.jobTitle"
+                required
+                maxlength="200"
+              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+            >
+            <mat-form-field appearance="outline" subscriptSizing="dynamic"
+              ><mat-label>E-mail da conta Google (opcional)</mat-label
+              ><input
+                matInput
+                #materialField3="ngModel"
+                type="email"
+                name="employeeEmail"
+                [(ngModel)]="employee.email"
+                email
+                [disabled]="!!editing()?.userId"
+              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+            >
+            <app-search-select
+              name="employeeRole"
+              [(ngModel)]="employee.role"
+              label="Função de acesso"
+              required
+              [options]="roleOptions"
+              [disabled]="!!editing()?.userId"
+            />
+            <label class="checkbox"
+              ><input
+                type="checkbox"
+                name="employeePerforms"
+                [(ngModel)]="employee.performsServices"
+              />Realiza atendimentos</label
+            >
+            <button
+              matButton
+              class="button"
+              [disabled]="saving() || (!editing() && occupied() >= 10)"
+            >
+              Salvar funcionário
+            </button>
+            @if (editing()) {
+              <button matButton type="button" class="text-button" (click)="editing.set(null)">
+                Cancelar edição
+              </button>
+            }
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Convites pendentes</h2>
+          @for (i of pending(); track i.id) {
+            <div class="invitation-row">
+              <div>
+                <strong>{{ i.email }}</strong>
+                <p>{{ role(i.role) }} · Válido até {{ i.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+              </div>
+              <button matButton class="text-button" (click)="revoke(i.id)">Revogar convite</button>
+            </div>
+          } @empty {
+            <p class="muted">Nenhum convite pendente.</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>

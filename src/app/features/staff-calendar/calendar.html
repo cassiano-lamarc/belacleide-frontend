@@ -1,0 +1,185 @@
+<div class="page">
+  @if (team) {
+    <app-workspace-nav />
+  }
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{{ team ? 'ROTINA COM MAIS LEVEZA' : 'SEUS MOMENTOS DE CUIDADO' }}</p>
+      <h1>{{ team ? 'Sua agenda, organizada.' : 'Meus agendamentos' }}</h1>
+      <p>
+        {{
+          team
+            ? 'Acompanhe os atendimentos e receba cada cliente com tranquilidade.'
+            : 'Todos os seus cuidados, em um só lugar.'
+        }}
+      </p>
+    </div>
+    <div class="row">
+      @if (team && tenant.id()) {
+        <button matButton class="button button-outline" (click)="showNotices.set(!showNotices())">
+          Avisos
+          @if (unread()) {
+            <span class="notice-count">{{ unread() }}</span>
+          }
+        </button>
+      }
+      <a class="button" routerLink="/">Agendar um cuidado</a>
+    </div>
+  </div>
+  @if (team && !tenant.id()) {
+    <section class="panel empty">
+      <h2>Sua equipe começa por aqui</h2>
+      <p>Cadastre um estabelecimento ou aceite um convite para acessar a agenda.</p>
+      <a class="button" routerLink="/estabelecimento" [queryParams]="{ cadastro: 'novo' }"
+        >Cadastrar estabelecimento</a
+      >
+    </section>
+  } @else {
+    @if (team) {
+      <div class="calendar-toolbar panel">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Data da agenda</mat-label
+          ><input
+            matInput
+            #materialField1="ngModel"
+            type="date"
+            [ngModel]="date()"
+            (ngModelChange)="date.set($event); page.set(1)"
+          /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+        >
+        <div class="calendar-stat">
+          <strong>{{ confirmed() }}</strong><span>reservas confirmadas nesta página</span>
+        </div>
+        <span class="badge">{{
+          tenant.provider() ? 'Minha agenda' : 'Agenda da equipe'
+        }}</span><button matButton class="text-button" (click)="load()">Atualizar agenda</button>
+      </div>
+    }
+    @if (showNotices()) {
+      <section class="panel notice-panel">
+        <h2>Avisos de agendamento</h2>
+        @for (n of notices(); track n.id) {
+          <div class="notice row spread">
+            <div>
+              <strong>{{ n.customerName }}</strong>
+              <p>{{ n.serviceName }} · {{ n.startsAt | zonedDate: n.timeZone }}</p>
+            </div>
+            <button matButton class="text-button" [disabled]="n.read" (click)="markRead(n)">
+              {{ n.read ? 'Lido' : 'Marcar como lido' }}
+            </button>
+          </div>
+        } @empty {
+          <p class="muted">Nenhum aviso por enquanto.</p>
+        }
+      </section>
+    }
+    <section class="panel">
+      <div class="row spread">
+        <h2>{{ team ? 'Atendimentos do dia' : 'Reservas e histórico' }}</h2>
+        <span class="muted">{{ rows().length }} agendamentos</span>
+      </div>
+      @if (loading()) {
+        <p class="loading" role="status">Carregando agenda…</p>
+      } @else {
+        <div class="appointment-list">
+          @for (a of rows(); track a.id) {
+            <article class="appointment-row">
+              <div class="appointment-time">
+                <strong>{{ a.startsAt | zonedDate: a.timeZone : 'time' }}</strong><span>{{
+                  a.startsAt | zonedDate: a.timeZone : 'date'
+                }}</span>
+              </div>
+              <div class="appointment-info">
+                <h3>{{ a.serviceName }}</h3>
+                <p>{{ team ? a.customerName : a.establishmentName }}</p>
+                <small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small>
+                @if (a.status === 'Cancelled') {
+                  <p class="cancel-reason">Motivo: {{ a.cancellationReason }}</p>
+                }
+              </div>
+              <div class="appointment-actions">
+                <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
+                  a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
+                }}</span>
+                @if (canCancel(a)) {
+                  <button matButton class="text-button" (click)="openCancel(a)">
+                    Cancelar reserva
+                  </button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="empty">
+              <span class="empty-symbol">✧</span>
+              <h3>
+                {{
+                  team
+                    ? 'Uma agenda pronta para novos encontros.'
+                    : 'Seu próximo momento de cuidado espera por você.'
+                }}
+              </h3>
+              <p>
+                {{ team ? 'Nenhum atendimento nesta data.' : 'Seus agendamentos aparecerão aqui.' }}
+              </p>
+            </div>
+          }
+        </div>
+      }
+      <div class="row spread pagination">
+        <button
+          matButton
+          class="text-button"
+          [disabled]="page() === 1 || loading()"
+          (click)="page.set(page() - 1)"
+        >
+          Página anterior</button
+        ><span class="muted">Página {{ page() }}</span
+        ><button
+          matButton
+          class="text-button"
+          [disabled]="rows().length < 100 || loading()"
+          (click)="page.set(page() + 1)"
+        >
+          Próxima página
+        </button>
+      </div>
+    </section>
+  }
+</div>
+@if (cancelling()) {
+  <div class="modal-backdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+      <h2 id="cancel-title">Cancelar este cuidado?</h2>
+      <p class="muted">{{ cancelling()?.serviceName }} com {{ cancelling()?.professionalName }}.</p>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic"
+        ><mat-label>Conte o motivo</mat-label
+        ><textarea
+          matInput
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+          required
+          maxlength="2000"
+          placeholder="Por que você precisa cancelar?"
+        ></textarea
+        ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+      >
+      <p class="muted">O cancelamento libera o horário. Para reagendar, faça uma nova reserva.</p>
+      <div class="row">
+        <button
+          matButton
+          class="button button-danger"
+          [disabled]="!reason().trim() || saving()"
+          (click)="cancel()"
+        >
+          {{ saving() ? 'Cancelando…' : 'Confirmar cancelamento' }}</button><button
+          matButton
+          class="text-button"
+          [disabled]="saving()"
+          (click)="cancelling.set(null)"
+        >
+          Manter reserva
+        </button>
+      </div>
+    </section>
+  </div>
+}

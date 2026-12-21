@@ -1,0 +1,74 @@
+<header class="workspace-heading">
+  <div>
+    <span class="workspace-label">ESTABELECIMENTO ATIVO</span
+    ><strong>{{ tenant.membership()?.establishmentName }}</strong>
+  </div>
+  <button
+    matIconButton
+    class="mobile-menu-toggle"
+    aria-label="Abrir ou fechar menu de gestão"
+    matTooltip="Menu de gestão"
+    [attr.aria-expanded]="menuOpen()"
+    aria-controls="management-menu"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <mat-icon [svgIcon]="menuOpen() ? 'close' : 'menu'" />
+  </button>
+</header>
+<nav class="breadcrumbs" aria-label="Trilha de navegação">
+  <a routerLink="/area-estabelecimento">Meus estabelecimentos</a><span aria-hidden="true">/</span
+  ><span>{{ tenant.membership()?.establishmentName }}</span
+  ><span aria-hidden="true">/</span><span aria-current="page">{{ currentPage }}</span>
+</nav>
+<aside class="management-sidebar" [class.menu-open]="menuOpen()" id="management-menu">
+  <div class="sidebar-title">Seu espaço de gestão</div>
+  <nav class="workspace-nav" aria-label="Área da equipe" (click)="menuOpen.set(false)">
+    <a routerLink="/painel" routerLinkActive="active" ariaCurrentWhenActive="page"
+      ><mat-icon svgIcon="calendar" />Agenda</a
+    >
+    @if (tenant.admin() || tenant.membership()?.role === 'Receptionist') {
+      <a routerLink="/equipe" routerLinkActive="active" ariaCurrentWhenActive="page"
+        ><mat-icon svgIcon="group" />Equipe</a
+      >
+    }
+    @if (tenant.admin() || tenant.performsServices()) {
+      <a routerLink="/servicos" routerLinkActive="active" ariaCurrentWhenActive="page"
+        ><mat-icon svgIcon="scissors" />{{
+          tenant.admin() ? 'Serviços' : 'Meus serviços e horários'
+        }}</a
+      >
+    }
+    @if (tenant.admin()) {
+      <a routerLink="/estabelecimento" routerLinkActive="active" ariaCurrentWhenActive="page"
+        ><mat-icon svgIcon="settings" />Dados e horários</a
+      >
+    }
+  </nav>
+  @if (tenantOptions().length > 1) {
+    <app-search-select
+      class="tenant-select"
+      [ngModel]="tenant.id()"
+      (ngModelChange)="$event && tenant.select($event)"
+      label="Trocar estabelecimento"
+      [options]="tenantOptions()"
+    />
+  }
+  <a matButton routerLink="/area-estabelecimento">Meus estabelecimentos</a>
+  @if (tenant.auth.signedIn() && tenant.membership()) {
+    <div class="link-actions">
+      <button matButton class="text-button" [disabled]="generating()" (click)="generateLink()">
+        <mat-icon svgIcon="link" /> {{ generating() ? 'Gerando…' : 'Gerar link para cliente' }}
+      </button>
+      @if (url()) {
+        <label class="field"
+          >Link público de agendamento<input
+            readonly
+            [value]="url()"
+            (focus)="$any($event.target).select()"
+        /></label>
+        <a [href]="url()" target="_blank" rel="noopener">Abrir agenda pública</a>
+        <button matButton class="button button-outline" (click)="copyLink()">Copiar link</button>
+      }
+    </div>
+  }
+</aside>

@@ -1,0 +1,67 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+}
+h2 {
+  font-size: 22px;
+}
+.dialog-form {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+}
+.two-fields,
+.customer-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 16px;
+}
+.customer-line {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+mat-form-field {
+  width: 100%;
+}
+.detail-list {
+  display: grid;
+  gap: 16px;
+}
+.detail-list div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+.form-message {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--lavender);
+}
+@media (max-width: 600px) {
+  .two-fields,
+  .customer-line {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .customer-line button {
+    justify-self: start;
+  }
+  h2 {
+    font-size: 20px;
+  }
+}
