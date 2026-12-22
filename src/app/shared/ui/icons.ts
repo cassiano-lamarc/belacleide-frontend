@@ -7,6 +7,9 @@ export function registerIcons(registry: MatIconRegistry, sanitizer: DomSanitizer
     warning: '<path d="M12 3 2 21h20zM12 10v4m0 3v.1"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/>',
     notifications: '<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4"/>',
+    phone: '<path d="M4 3h4l2 5-3 2a16 16 0 0 0 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6Q2 3 4 3Z"/>',
+    whatsapp:
+      '<path d="M3 21l1.4-5A9.5 9.5 0 1 1 8 19.6Z"/><path fill="currentColor" stroke="none" d="M8 7h2l1 3-1.5 1q1 2 3.5 3.5L14 13l3 1v2q-1 2-4 1-5-2-6-7 0-2 1-3Z"/>',
     close: '<path d="m6 6 12 12M6 18 18 6"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     calendar:

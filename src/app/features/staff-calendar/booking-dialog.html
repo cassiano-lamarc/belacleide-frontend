@@ -50,8 +50,16 @@
       >
       <mat-form-field appearance="outline"
         ><mat-label>Telefone (opcional)</mat-label
-        ><input matInput name="phone" [(ngModel)]="newCustomer.phone" type="tel" maxlength="40"
-      /></mat-form-field>
+        ><input
+          matInput
+          name="phone"
+          [(ngModel)]="newCustomer.phone"
+          type="tel"
+          customerPhone
+          placeholder="(99) 9 9999-9999"
+          [pattern]="phonePattern"
+        /><mat-error>Use o formato (99) 9 9999-9999.</mat-error></mat-form-field
+      >
       <p class="muted">
         Com o e-mail da conta Google, o cliente poderá consultar a reserva em Meus agendamentos.
       </p>

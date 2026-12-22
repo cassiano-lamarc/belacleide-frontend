@@ -613,7 +613,11 @@ export class Booking implements OnInit {
         time: this.time(),
       } satisfies BookingDraft),
     );
-    if (!this.auth.signedIn() || this.auth.needsName()) {
+    if (
+      !this.auth.signedIn() ||
+      this.auth.needsName() ||
+      (this.auth.identity() && !this.auth.identity()?.user.phoneNumber?.trim())
+    ) {
       void this.router.navigate([this.auth.signedIn() ? '/meus-dados' : '/login/cliente'], {
         queryParams: {
           returnUrl: this.linkToken()

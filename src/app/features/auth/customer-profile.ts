@@ -1,3 +1,4 @@
+import { customerPhonePattern, CustomerPhoneInput, displayPhone } from '../../core/customer-phone';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -10,7 +11,7 @@ import { MATERIAL } from '../../shared/ui/material';
 
 @Component({
   selector: 'app-customer-profile',
-  imports: [FormsModule, ...MATERIAL],
+  imports: [CustomerPhoneInput, FormsModule, ...MATERIAL],
   styles: [
     `
       .profile {
@@ -51,16 +52,32 @@ import { MATERIAL } from '../../shared/ui/material';
           apóstrofos.</mat-error
         >
       </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Telefone</mat-label>
+        <input
+          matInput
+          type="tel"
+          autocomplete="tel-national"
+          name="phoneNumber"
+          required
+          customerPhone
+          placeholder="(99) 9 9999-9999"
+          [pattern]="phonePattern"
+          [(ngModel)]="phoneNumber"
+        />
+        <mat-error>Informe o celular no formato (99) 9 9999-9999.</mat-error>
+      </mat-form-field>
       @if (failed()) {
-        <p role="alert">Não foi possível salvar seu nome. Tente novamente.</p>
+        <p role="alert">{{ failed() }}</p>
       }
       <button matButton="filled" [disabled]="saving()">
-        {{ saving() ? 'Salvando…' : auth.needsName() ? 'Confirmar nome' : 'Salvar alterações' }}
+        {{ saving() ? 'Salvando…' : auth.needsName() ? 'Confirmar dados' : 'Salvar alterações' }}
       </button>
     </form>
   </section>`,
 })
 export class CustomerProfile {
+  readonly phonePattern = customerPhonePattern;
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -68,31 +85,38 @@ export class CustomerProfile {
   private readonly feedback = inject(FeedbackService);
   readonly pattern = customerNamePattern;
   readonly saving = signal(false);
-  readonly failed = signal(false);
+  readonly failed = signal('');
+  phoneNumber = displayPhone(this.auth.identity()?.user.phoneNumber ?? '');
   name = this.auth.identity()?.user.name || this.auth.suggestedName();
   save(form: NgForm) {
     if (this.saving()) return;
-    if (form.invalid || !validCustomerName(this.name)) {
+    if (form.invalid || !this.phoneNumber.trim() || !validCustomerName(this.name)) {
       form.control.markAllAsTouched();
       return;
     }
-    this.failed.set(false);
+    this.failed.set('');
     this.saving.set(true);
     const target = this.route.snapshot.queryParamMap.get('returnUrl');
     this.auth
-      .updateName(this.name)
+      .updateProfile(this.name, this.phoneNumber)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
-        next: ({ name }) => {
+        next: ({ name, phoneNumber }) => {
+          this.phoneNumber = displayPhone(phoneNumber);
           this.name = name;
-          this.feedback.done('Nome salvo.');
-          if (target?.startsWith('/') && !target.startsWith('//'))
-            void this.router.navigateByUrl(target, { replaceUrl: true });
+          this.feedback.done('Dados salvos.');
+          const destination = target?.startsWith('/') && !target.startsWith('//') ? target : '/';
+          void this.router.navigateByUrl(destination, { replaceUrl: true });
         },
-        error: () => this.failed.set(true),
+        error: (error) =>
+          this.failed.set(
+            error.status === 409
+              ? 'Telefone já cadastrado.'
+              : 'Não foi possível salvar seus dados. Tente novamente.',
+          ),
       });
   }
 }

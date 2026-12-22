@@ -6,6 +6,15 @@ import { MATERIAL } from '../../shared/ui/material';
 import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 import { AppointmentDetails, CalendarService } from './calendar.service';
 
+export function contactNumber(phone: string): string | null {
+  const compact = phone.trim().replace(/[\s().-]/g, '');
+  if (/^\+[1-9]\d{6,14}$/.test(compact)) {
+    if (compact.startsWith('+55') && !/^\+55[1-9]\d{9,10}$/.test(compact)) return null;
+    return compact.slice(1);
+  }
+  return /^[1-9]\d{9,10}$/.test(compact) ? '55' + compact : null;
+}
+
 @Component({
   selector: 'app-appointment-details',
   imports: [...MATERIAL, MatDialogModule, CurrencyPipe, ZonedDatePipe],
@@ -32,6 +41,16 @@ import { AppointmentDetails, CalendarService } from './calendar.service';
       dt {
         color: var(--muted);
       }
+      .contact,
+      .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .contact span {
+        min-width: 0;
+      }
       dd {
         margin: 0;
         font-weight: 500;
@@ -50,6 +69,7 @@ import { AppointmentDetails, CalendarService } from './calendar.service';
   ],
 })
 export class AppointmentDetailsDialog {
+  readonly destination = contactNumber;
   readonly details = signal<AppointmentDetails | null>(null);
   readonly failed = signal(false);
   constructor() {

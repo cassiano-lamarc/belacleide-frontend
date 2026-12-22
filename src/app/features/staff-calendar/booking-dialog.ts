@@ -1,3 +1,4 @@
+import { customerPhonePattern, CustomerPhoneInput } from '../../core/customer-phone';
 import { customerNamePattern, validCustomerName } from '../../core/customer-name';
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
@@ -38,6 +39,7 @@ export interface BookingDialogData {
 @Component({
   selector: 'app-panel-booking',
   imports: [
+    CustomerPhoneInput,
     ...MATERIAL,
     MatDialogModule,
     MatDatepickerModule,
@@ -51,6 +53,7 @@ export interface BookingDialogData {
   styleUrl: './booking-dialog.scss',
 })
 export class PanelBookingDialog {
+  readonly phonePattern = customerPhonePattern;
   readonly data = inject<BookingDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<PanelBookingDialog>);
   private readonly api = inject(CalendarService);
@@ -182,9 +185,11 @@ export class PanelBookingDialog {
           this.creatingCustomer.set(false);
           this.newCustomer = { name: '', email: '', phone: '' };
         },
-        error: () =>
+        error: (error) =>
           this.message.set(
-            'Não foi possível salvar o cliente. Confira os dados e tente novamente.',
+            error.status === 409
+              ? 'Telefone já cadastrado.'
+              : 'Não foi possível salvar o cliente. Confira os dados e tente novamente.',
           ),
       });
   }

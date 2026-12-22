@@ -25,6 +25,7 @@ export interface Identity {
     id: string;
     name: string;
     email: string;
+    phoneNumber?: string | null;
     customerEnabled?: boolean;
     businessEnabled?: boolean;
   };

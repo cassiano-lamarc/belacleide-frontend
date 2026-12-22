@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiService } from '../../core/http/api.service';
 import { Appointment, Customer, Notice, PanelDay } from '../../core/models';
 export interface AppointmentDetails extends Appointment {
+  customerPhone: string | null;
   customerEmail: string | null;
   createdAt: string | null;
   cancelledByName: string | null;

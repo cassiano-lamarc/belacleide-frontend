@@ -6,7 +6,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { registerIcons } from '../../shared/ui/icons';
 import { environment } from '../../../environments/environment';
-import { DetailsAction } from './appointment-details';
+import { contactNumber, DetailsAction } from './appointment-details';
 
 it('opens details on demand, scopes by tenant, renders recorded values, and closes', async () => {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -25,6 +25,7 @@ it('opens details on demand, scopes by tenant, renders recorded values, and clos
   http.expectOne(path).flush({
     id: 'booking',
     customerName: 'Ana',
+    customerPhone: '(71) 99999-9999',
     customerEmail: 'ana@example.com',
     timeZone: 'America/Bahia',
     price: 87.5,
@@ -46,6 +47,10 @@ it('opens details on demand, scopes by tenant, renders recorded values, and clos
     '40 min',
   ])
     expect(dialog.textContent).toContain(value);
+  expect(dialog.querySelector('a[href="tel:+5571999999999"]')).toBeTruthy();
+  expect(
+    dialog.querySelector('a[href="https://wa.me/5571999999999"]')?.getAttribute('target'),
+  ).toBe('_blank');
   expect(dialog.querySelector('input')).toBeNull();
   (dialog.querySelector('button') as HTMLButtonElement).click();
   await fixture.whenStable();
@@ -71,3 +76,14 @@ it('reports permission failures without displaying customer data', async () => {
   TestBed.inject(MatDialog).closeAll();
   await fixture.whenStable();
 });
+
+it.each([
+  ['+55 71 99999-9999', '5571999999999'],
+  ['+1 (212) 555-1234', '12125551234'],
+  ['11 3333-4444', '551133334444'],
+  ['123', null],
+  ['https://wa.me/71999999999', null],
+  ['', null],
+])('normalizes %s for contact only', (phone, expected) =>
+  expect(contactNumber(phone!)).toBe(expected),
+);

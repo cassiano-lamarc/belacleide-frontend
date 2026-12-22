@@ -34,9 +34,12 @@ export class AuthService {
     const user = this.identity()?.user;
     return !!user && (user.customerEnabled === false || !validCustomerName(user.name));
   });
-  updateName(name: string) {
+  updateProfile(name: string, phoneNumber: string) {
     return this.api
-      .put<{ name: string; customerEnabled: boolean }>('/auth/me/name', { name: name.trim() })
+      .put<{ name: string; phoneNumber: string; customerEnabled: boolean }>('/auth/me/name', {
+        name: name.trim(),
+        phoneNumber: phoneNumber.trim(),
+      })
       .pipe(
         tap((saved) => {
           this.suggestedName.set('');
@@ -47,6 +50,7 @@ export class AuthService {
                   user: {
                     ...current.user,
                     name: saved.name,
+                    phoneNumber: saved.phoneNumber,
                     customerEnabled: saved.customerEnabled,
                   },
                 }

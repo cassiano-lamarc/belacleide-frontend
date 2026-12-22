@@ -13,6 +13,38 @@
       <dd>{{ a.customerName || 'Cliente sem nome cadastrado' }}</dd>
       <dt>E-mail</dt>
       <dd>{{ a.customerEmail || 'Não informado' }}</dd>
+      <dt>Telefone</dt>
+      <dd class="contact">
+        @if (a.customerPhone?.trim(); as phone) {
+          <span>{{ phone }}</span>
+          @let number = destination(phone);
+          <span class="actions">
+            <a
+              matIconButton
+              [disabled]="!number"
+              [attr.href]="number ? 'tel:+' + number : null"
+              matTooltip="Ligar para o cliente"
+              aria-label="Ligar para o cliente"
+              ><mat-icon svgIcon="phone"
+            /></a>
+            <a
+              matIconButton
+              [disabled]="!number"
+              [attr.href]="number ? 'https://wa.me/' + number : null"
+              target="_blank"
+              rel="noopener noreferrer"
+              matTooltip="Conversar no WhatsApp"
+              aria-label="Conversar no WhatsApp"
+              ><mat-icon svgIcon="whatsapp"
+            /></a>
+          </span>
+          @if (!number) {
+            <small>O telefone precisa ser atualizado.</small>
+          }
+        } @else {
+          Telefone não informado
+        }
+      </dd>
       <dt>Serviço</dt>
       <dd>{{ a.serviceName || 'Não informado' }}</dd>
       <dt>Profissional</dt>

@@ -238,11 +238,11 @@ describe('Booking flow', () => {
     c.windows.set([{ start: '2030-01-02T12:00:00Z', end: '2030-01-02T14:00:00Z' }]);
     return { c, api, fixture };
   }
-  it('preserves a linked selection for a signed-in customer with an incomplete name', () => {
+  it.each(['   ', 'Ana'])('preserves a linked selection for an incomplete profile (%s)', (name) => {
     const { c, api } = setup();
     c.auth.token.set('test');
     c.auth.identity.set({
-      user: { id: 'customer', name: '   ', email: 'a@example.org', customerEnabled: true },
+      user: { id: 'customer', name, email: 'a@example.org', customerEnabled: true },
       memberships: [],
     });
     c.linkToken.set('link');
