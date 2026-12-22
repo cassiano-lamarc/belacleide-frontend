@@ -9,7 +9,11 @@
     "test": "ng test frontend",
     "start:cliente": "ng serve cliente",
     "start:estabelecimento": "ng serve estabelecimento",
-    "build:apps": "ng build cliente && ng build estabelecimento"
+    "build:apps": "ng build cliente && ng build estabelecimento",
+    "build:cloudflare": "ng build cliente --configuration production --base-href /agenda-beleza/cliente/ && ng build estabelecimento --configuration production --base-href /agenda-beleza/estabelecimento/ && node scripts/prepare-cloudflare.mjs",
+    "test:cloudflare": "node --test worker/index.test.mjs scripts/prepare-cloudflare.test.mjs",
+    "preview:cloudflare": "wrangler dev",
+    "deploy:cloudflare": "wrangler deploy"
   },
   "private": true,
   "packageManager": "npm@11.12.1",
@@ -34,6 +38,7 @@
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "wrangler": "4.176.2"
   }
 }

@@ -26,7 +26,7 @@ Cadastre as duas origens no Google e configure `FrontendUrl` (cliente) e `Busine
 
 Para `npm start`, edite `src/environments/environment.development.ts`. Para o build de produção, edite `src/environments/environment.ts`:
 
-- `apiUrl`: endereço público da API, incluindo `/api` e sem barra final. Padrão: `http://localhost:5080/api`.
+- `apiUrl`: endereço público da API, incluindo `/api` e sem barra final. Padrão de publicação: `/agenda-beleza/api` (resposta 503 até publicar a API). O ambiente de desenvolvimento continua apontando para localhost.
 - `googleClientId`: Client ID OAuth público do Google, igual ao configurado na API. Cadastre a origem do frontend nas origens JavaScript autorizadas da credencial Google.
 
 No backend, configure `FrontendUrl` com a origem do frontend para permitir CORS e gerar links de convite. A API pode estar em outra máquina ou repositório. Em produção, use HTTPS.
@@ -48,7 +48,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-Publique `dist/frontend/browser` em uma hospedagem estática. Configure o servidor para encaminhar rotas da SPA ao `index.html`, permitindo abrir links internos diretamente.
+O build acima é da aplicação integrada. Para publicar as duas aplicações independentes juntas no Cloudflare Workers, execute `npm run build:cloudflare`. Veja [DEPLOY-CLOUDFLARE.md](DEPLOY-CLOUDFLARE.md) para configuração, testes e domínio.
 
 ## Link público de agendamento
 

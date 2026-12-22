@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "belacleide-frontend",
+  "compatibility_date": "2026-12-22",
+  "main": "worker/index.mjs",
+  "assets": {
+    "directory": "./dist/cloudflare",
+    "binding": "ASSETS",
+    "html_handling": "none"
+  },
+  "workers_dev": true
+}
