@@ -125,6 +125,23 @@
   background: transparent;
   border-radius: 0;
 }
+.booking-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.booking-actions > button {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.next-appointment,
+.notice-row {
+  overflow-wrap: anywhere;
+}
 .grid-booking {
   border-left: 3px solid var(--plum);
 }
@@ -213,7 +230,8 @@
   }
   .mobile-appointment {
     display: flex;
-    gap: 14px;
+    gap: 8px;
+    flex-wrap: wrap;
     width: 100%;
     align-items: flex-start;
     padding: 18px 0;
@@ -226,13 +244,15 @@
     flex: 1;
     min-width: 0;
     display: grid;
-    gap: 5px;
+    gap: 8px;
   }
   .mobile-appointment small {
     font-size: 13px;
     color: var(--muted);
   }
   .mobile-appointment .badge {
+    max-width: 100%;
+    white-space: normal;
     padding: 5px;
     font-size: 11px;
   }

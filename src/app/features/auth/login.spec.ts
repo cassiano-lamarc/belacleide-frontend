@@ -74,6 +74,21 @@ describe('Google login', () => {
     expect(navigation).toHaveBeenCalledWith('/');
   });
 
+  it('requests confirmation of the suggested name before completing customer signup', () => {
+    const { callback, http } = setupGoogle();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    callback({ credential: 'token' });
+    http
+      .expectOne(environment.apiUrl + '/auth/google')
+      .flush({ token: 'ok', suggestedName: 'Ana' });
+    http
+      .expectOne(environment.apiUrl + '/auth/me')
+      .flush({ user: { name: '', customerEnabled: false }, memberships: [] });
+    expect(navigate).toHaveBeenCalledWith(['/meus-dados'], {
+      queryParams: { returnUrl: '/' },
+      replaceUrl: true,
+    });
+  });
   it('shows an API rejection and allows another attempt', () => {
     const { callback, http, fixture, navigation } = setupGoogle();
     callback({ credential: 'invalid-token' });

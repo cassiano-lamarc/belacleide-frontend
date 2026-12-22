@@ -1,0 +1,55 @@
+<header>
+  <h2 mat-dialog-title>Detalhes do agendamento</h2>
+  <button matIconButton mat-dialog-close aria-label="Fechar detalhes" matTooltip="Fechar">
+    <mat-icon svgIcon="close" />
+  </button>
+</header>
+<mat-dialog-content>
+  @if (failed()) {
+    <p role="alert">Não foi possível consultar os detalhes desta reserva.</p>
+  } @else if (details(); as a) {
+    <dl>
+      <dt>Cliente</dt>
+      <dd>{{ a.customerName || 'Cliente sem nome cadastrado' }}</dd>
+      <dt>E-mail</dt>
+      <dd>{{ a.customerEmail || 'Não informado' }}</dd>
+      <dt>Serviço</dt>
+      <dd>{{ a.serviceName || 'Não informado' }}</dd>
+      <dt>Profissional</dt>
+      <dd>{{ a.professionalName || 'Não informado' }}</dd>
+      <dt>Data do atendimento</dt>
+      <dd>{{ a.startsAt | zonedDate: a.timeZone : 'date' }}</dd>
+      <dt>Horário</dt>
+      <dd>
+        {{ a.startsAt | zonedDate: a.timeZone : 'time' }} às
+        {{ a.endsAt | zonedDate: a.timeZone : 'time' }}
+      </dd>
+      <dt>Data da marcação</dt>
+      <dd>{{ a.createdAt ? (a.createdAt | zonedDate: a.timeZone) : 'Não informado' }}</dd>
+      <dt>Duração</dt>
+      <dd>{{ a.durationMinutes != null ? a.durationMinutes + ' min' : 'Não informado' }}</dd>
+      <dt>Valor</dt>
+      <dd>
+        {{
+          a.price != null
+            ? (a.price | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR')
+            : 'Não informado'
+        }}
+      </dd>
+      <dt>Status</dt>
+      <dd>{{ a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado' }}</dd>
+      @if (a.status === 'Cancelled') {
+        <dt>Cancelamento</dt>
+        <dd>{{ a.cancelledAt ? (a.cancelledAt | zonedDate: a.timeZone) : 'Não informado' }}</dd>
+        <dt>Cancelado por</dt>
+        <dd>{{ a.cancelledByName || 'Não informado' }}</dd>
+        <dt>Motivo</dt>
+        <dd>{{ a.cancellationReason || 'Não informado' }}</dd>
+      }
+      <dt>Identificador</dt>
+      <dd>{{ a.id }}</dd>
+    </dl>
+  } @else {
+    <p role="status">Carregando detalhes…</p>
+  }
+</mat-dialog-content>

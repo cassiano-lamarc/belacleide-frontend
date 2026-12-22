@@ -53,6 +53,10 @@ export class Login implements AfterViewInit {
   readonly busy = signal(false);
   ngAfterViewInit() {
     if (this.auth.signedIn()) {
+      if (this.area === 'cliente') {
+        this.resume();
+        return;
+      }
       this.auth
         .enableProfile(this.area)
         .pipe(
@@ -92,9 +96,15 @@ export class Login implements AfterViewInit {
     const target =
       this.route.snapshot.queryParamMap.get('returnUrl') ??
       (this.route.snapshot.data?.['area'] === 'estabelecimento' ? '/area-estabelecimento' : '/');
-    void this.router.navigateByUrl(
-      target.startsWith('/') && !target.startsWith('//') ? target : '/',
-    );
+    const destination = target.startsWith('/') && !target.startsWith('//') ? target : '/';
+    if (this.area === 'cliente' && this.auth.needsName()) {
+      void this.router.navigate(['/meus-dados'], {
+        queryParams: { returnUrl: destination },
+        replaceUrl: true,
+      });
+      return;
+    }
+    void this.router.navigateByUrl(destination);
   }
   private render() {
     window.google?.accounts.id.initialize({

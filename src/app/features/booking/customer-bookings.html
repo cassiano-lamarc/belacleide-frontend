@@ -1,96 +1,116 @@
 <section class="panel">
   <h2>Meus agendamentos neste estabelecimento</h2>
-  @if (loading()) {
-    <p role="status">Carregando suas reservas…</p>
-  }
-  @if (failed()) {
-    <p role="alert">Não foi possível consultar suas reservas.</p>
-    <button matButton (click)="retry()">Tentar novamente</button>
-  }
-  @for (a of rows(); track a.id) {
-    <article class="panel">
-      <h3>{{ a.serviceName }}</h3>
-      <p>
-        {{ a.professionalName }} · {{ a.startsAt | zonedDate: a.timeZone }} ·
-        {{ a.status === 'Cancelled' ? 'Cancelado' : 'Confirmado' }}
-      </p>
-      @if (a.status === 'Confirmed') {
-        <button matButton class="text-button" [disabled]="saving()" (click)="open(a, false)">
-          Cancelar reserva
-        </button>
-        <button
-          matButton
-          class="button button-outline"
-          [disabled]="saving()"
-          (click)="open(a, true)"
-        >
-          Reagendar
-        </button>
-      } @else {
-        <p>Motivo: {{ a.cancellationReason }}</p>
-        <p>Cancelado em {{ a.cancelledAt! | zonedDate: a.timeZone }}</p>
+  <nav mat-tab-nav-bar [tabPanel]="panel">
+    <button mat-tab-link [active]="!history()" [disabled]="saving()" (click)="selectTab(false)">
+      Marcados
+    </button>
+    <button mat-tab-link [active]="history()" [disabled]="saving()" (click)="selectTab(true)">
+      Histórico
+    </button>
+  </nav>
+  <mat-tab-nav-panel #panel>
+    <div class="reservations">
+      @if (loading()) {
+        <p role="status">Carregando suas reservas…</p>
       }
-    </article>
-  } @empty {
-    @if (!loading() && !failed()) {
-      <p>Nenhuma reserva nesta página.</p>
-    }
-  }
-  @if (action(); as pending) {
-    <form (ngSubmit)="cancel()" class="panel">
-      <h3>{{ pending.reschedule ? 'Reagendar reserva' : 'Cancelar reserva' }}</h3>
-      @if (pending.reschedule) {
-        <p>
-          A reserva anterior será cancelada e ficará no histórico. Você escolherá um novo serviço,
-          profissional e horário neste mesmo estabelecimento. A nova reserva depende de
-          disponibilidade.
-        </p>
+      @if (failed()) {
+        <p role="alert">Não foi possível consultar suas reservas.</p>
+        <button matButton (click)="retry()">Tentar novamente</button>
       }
-      <mat-form-field appearance="outline" subscriptSizing="dynamic"
-        ><mat-label>Motivo obrigatório</mat-label
-        ><textarea
-          matInput
-          name="reason"
-          required
-          [ngModel]="reason()"
-          (ngModelChange)="reason.set($event)"
-          [disabled]="saving()"
-        ></textarea
-        ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-      >
-      <button matButton class="button" [disabled]="!reason().trim() || saving()">
-        {{
-          saving()
-            ? 'Cancelando…'
-            : pending.reschedule
-              ? 'Cancelar anterior e escolher novo horário'
-              : 'Confirmar cancelamento'
-        }}
-      </button>
-      <button
-        matButton
-        type="button"
-        class="text-button"
-        [disabled]="saving()"
-        (click)="action.set(null)"
-      >
-        Voltar
-      </button>
-    </form>
-  }
-  <button
-    matButton
-    [disabled]="page() <= 1 || loading() || saving()"
-    (click)="action.set(null); page.set(page() - 1)"
-  >
-    Anterior
-  </button>
-  <span>Página {{ page() }}</span>
-  <button
-    matButton
-    [disabled]="rows().length < 100 || loading() || saving()"
-    (click)="action.set(null); page.set(page() + 1)"
-  >
-    Próxima
-  </button>
+      @for (a of rows(); track a.id) {
+        <article class="panel">
+          <h3>{{ a.serviceName }}</h3>
+          <p>
+            {{ a.professionalName }} · {{ a.startsAt | zonedDate: a.timeZone }} ·
+            {{ a.status === 'Cancelled' ? 'Cancelado' : history() ? 'Encerrado' : 'Confirmado' }}
+          </p>
+          @if (!history() && a.status === 'Confirmed') {
+            <button matButton class="text-button" [disabled]="saving()" (click)="open(a, false)">
+              Cancelar reserva
+            </button>
+            <button
+              matButton
+              class="button button-outline"
+              [disabled]="saving()"
+              (click)="open(a, true)"
+            >
+              Reagendar
+            </button>
+          } @else if (a.status === 'Cancelled') {
+            <p>Motivo: {{ a.cancellationReason }}</p>
+            <p>Cancelado em {{ a.cancelledAt! | zonedDate: a.timeZone }}</p>
+          }
+        </article>
+      } @empty {
+        @if (!loading() && !failed()) {
+          <p>
+            {{
+              page() > 1
+                ? 'Nenhuma reserva nesta página.'
+                : history()
+                  ? 'Nenhuma reserva no histórico.'
+                  : 'Nenhum agendamento marcado.'
+            }}
+          </p>
+        }
+      }
+      @if (action(); as pending) {
+        <form (ngSubmit)="cancel()" class="panel">
+          <h3>{{ pending.reschedule ? 'Reagendar reserva' : 'Cancelar reserva' }}</h3>
+          @if (pending.reschedule) {
+            <p>
+              A reserva anterior será cancelada e ficará no histórico. Você escolherá um novo
+              serviço, profissional e horário neste mesmo estabelecimento. A nova reserva depende de
+              disponibilidade.
+            </p>
+          }
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"
+            ><mat-label>Motivo obrigatório</mat-label
+            ><textarea
+              matInput
+              name="reason"
+              required
+              [ngModel]="reason()"
+              (ngModelChange)="reason.set($event)"
+              [disabled]="saving()"
+            ></textarea
+            ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+          >
+          <button matButton class="button" [disabled]="!reason().trim() || saving()">
+            {{
+              saving()
+                ? 'Cancelando…'
+                : pending.reschedule
+                  ? 'Cancelar anterior e escolher novo horário'
+                  : 'Confirmar cancelamento'
+            }}
+          </button>
+          <button
+            matButton
+            type="button"
+            class="text-button"
+            [disabled]="saving()"
+            (click)="action.set(null)"
+          >
+            Voltar
+          </button>
+        </form>
+      }
+    </div>
+    <button
+      matButton
+      [disabled]="page() <= 1 || loading() || saving()"
+      (click)="action.set(null); page.set(page() - 1)"
+    >
+      Anterior
+    </button>
+    <span>Página {{ page() }}</span>
+    <button
+      matButton
+      [disabled]="rows().length < 100 || loading() || saving()"
+      (click)="action.set(null); page.set(page() + 1)"
+    >
+      Próxima
+    </button>
+  </mat-tab-nav-panel>
 </section>

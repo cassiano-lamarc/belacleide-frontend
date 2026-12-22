@@ -47,7 +47,7 @@ export interface Professional {
 export interface Customer {
   id: string;
   name: string;
-  email: string | null;
+  email?: string | null;
   phone: string | null;
 }
 export interface PanelDay {

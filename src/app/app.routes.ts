@@ -6,6 +6,11 @@ import {
   teamGuard,
 } from './core/auth/auth.guard';
 export const routes: Routes = [
+  {
+    path: 'meus-dados',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/customer-profile').then((m) => m.CustomerProfile),
+  },
   { path: '', loadComponent: () => import('./features/booking/booking').then((m) => m.Booking) },
   {
     path: 'agendar/:token',

@@ -1,3 +1,4 @@
+import { DetailsAction } from './appointment-details';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { BookingDialogData, PanelBookingDialog } from './booking-dialog';
 @Component({
   selector: 'app-management-calendar',
   imports: [
+    DetailsAction,
     ...MATERIAL,
     DayPicker,
     FormsModule,

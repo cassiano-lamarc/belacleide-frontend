@@ -24,9 +24,9 @@ Cadastre as duas origens no Google e configure `FrontendUrl` (cliente) e `Busine
 
 ## Configuração
 
-Para `npm start`, edite `src/environments/environment.development.ts`. Para o build de produção, edite `src/environments/environment.ts`:
+Para `npm start`, edite `src/environments/environment.development.ts`. Para produção, consulte [Publicação no Cloudflare Workers](DEPLOY-CLOUDFLARE.md). Os scripts de build leem `PUBLIC_API_URL` e `PUBLIC_GOOGLE_CLIENT_ID` do ambiente. Sem esses valores, a interface pública inicia com a API e o login desativados.
 
-- `apiUrl`: endereço público da API, incluindo `/api` e sem barra final. Padrão: `http://localhost:5080/api`.
+- `apiUrl`: endereço da API, incluindo `/api` e sem barra final. Apenas no desenvolvimento o padrão é `http://localhost:5080/api`.
 - `googleClientId`: Client ID OAuth público do Google, igual ao configurado na API. Cadastre a origem do frontend nas origens JavaScript autorizadas da credencial Google.
 
 No backend, configure `FrontendUrl` com a origem do frontend para permitir CORS e gerar links de convite. A API pode estar em outra máquina ou repositório. Em produção, use HTTPS.

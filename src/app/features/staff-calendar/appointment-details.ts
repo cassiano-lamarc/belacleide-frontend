@@ -1,0 +1,95 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MATERIAL } from '../../shared/ui/material';
+import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
+import { AppointmentDetails, CalendarService } from './calendar.service';
+
+@Component({
+  selector: 'app-appointment-details',
+  imports: [...MATERIAL, MatDialogModule, CurrencyPipe, ZonedDatePipe],
+  templateUrl: './appointment-details.html',
+  styles: [
+    `
+      header {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        padding-right: 16px;
+      }
+      h2 {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: minmax(110px, 35%) minmax(0, 1fr);
+        gap: 14px;
+        margin: 8px 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 480px) {
+        dl {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        dd {
+          margin-bottom: 8px;
+        }
+      }
+    `,
+  ],
+})
+export class AppointmentDetailsDialog {
+  readonly details = signal<AppointmentDetails | null>(null);
+  readonly failed = signal(false);
+  constructor() {
+    const { tenant, id } = inject<{ tenant: string; id: string }>(MAT_DIALOG_DATA);
+    inject(CalendarService)
+      .details(tenant, id)
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (row) => this.details.set(row),
+        error: () => this.failed.set(true),
+      });
+  }
+}
+
+@Component({
+  selector: 'app-details-action',
+  imports: [...MATERIAL],
+  template: `<button
+    type="button"
+    matIconButton
+    aria-label="Ver mais detalhes"
+    matTooltip="Ver mais detalhes"
+    (click)="open()"
+  >
+    <mat-icon svgIcon="info" />
+  </button>`,
+  styles: [':host{display:inline-flex;flex:none;}'],
+})
+export class DetailsAction {
+  readonly tenant = input.required<string>();
+  readonly appointmentId = input.required<string>();
+  private readonly dialog = inject(MatDialog);
+  open() {
+    this.dialog.open(AppointmentDetailsDialog, {
+      data: { tenant: this.tenant(), id: this.appointmentId() },
+      width: '520px',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
+      ariaLabel: 'Detalhes do agendamento',
+      restoreFocus: true,
+    });
+  }
+}

@@ -1,6 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiService } from '../../core/http/api.service';
 import { Appointment, Customer, Notice, PanelDay } from '../../core/models';
+export interface AppointmentDetails extends Appointment {
+  customerEmail: string | null;
+  createdAt: string | null;
+  cancelledByName: string | null;
+}
 export interface PanelBookingInput {
   customerId: string;
   serviceId: string;
@@ -12,6 +17,14 @@ export interface PanelBookingInput {
 @Injectable({ providedIn: 'root' })
 export class CalendarService {
   private readonly api = inject(ApiService);
+  details(tenant: string, id: string) {
+    return this.api.get<AppointmentDetails>(
+      '/appointments/' +
+        encodeURIComponent(id) +
+        '/details?establishmentId=' +
+        encodeURIComponent(tenant),
+    );
+  }
   day(tenant: string, date?: string) {
     return this.api.get<PanelDay>(
       '/establishments/' + tenant + '/panel/day' + (date ? '?date=' + date : ''),

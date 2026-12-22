@@ -34,6 +34,7 @@
           {{ next.startsAt | zonedDate: snapshot()!.timeZone : 'time' }} · {{ next.customerName }}
         </h2>
         <p>{{ next.serviceName }}</p>
+        <app-details-action [tenant]="tenant.id()" [appointmentId]="next.id" />
       } @else if (loading()) {
         <p>Consultando os próximos atendimentos…</p>
       } @else if (!failed()) {
@@ -55,7 +56,10 @@
             <strong>{{ notice.customerName }}</strong>
             <p>{{ notice.serviceName }} · {{ notice.startsAt | zonedDate: notice.timeZone }}</p>
           </div>
-          <button matButton [disabled]="notice.read" (click)="markRead(notice)">
+          <app-details-action
+            [tenant]="tenant.id()"
+            [appointmentId]="notice.appointmentId"
+          /><button matButton [disabled]="notice.read" (click)="markRead(notice)">
             {{ notice.read ? 'Lido' : 'Marcar como lido' }}
           </button>
         </div>
@@ -133,33 +137,41 @@
                         [class.outside]="!appointment && !isWorking(p, minute)"
                       >
                         @if (appointment) {
-                          <button
-                            class="grid-booking"
-                            [class.filtered]="!matches(appointment)"
-                            (click)="open(appointment)"
-                            [attr.aria-label]="
-                              appointment.customerName +
-                              ', ' +
-                              appointment.serviceName +
-                              ', ' +
-                              minuteLabel(minute) +
-                              ', confirmado'
-                            "
-                          >
+                          <div class="booking-actions">
+                            <button
+                              class="grid-booking"
+                              [class.filtered]="!matches(appointment)"
+                              (click)="open(appointment)"
+                              [attr.aria-label]="
+                                appointment.customerName +
+                                ', ' +
+                                appointment.serviceName +
+                                ', ' +
+                                minuteLabel(minute) +
+                                ', confirmado'
+                              "
+                            >
+                              @if (isFirstBlock(appointment, minute)) {
+                                <strong>{{ appointment.customerName }}</strong><span>{{
+                                  appointment.serviceName
+                                }}</span
+                                ><small
+                                  >{{
+                                    appointment.startsAt | zonedDate: snapshot()!.timeZone : 'time'
+                                  }}
+                                  · Confirmado</small
+                                >
+                              } @else {
+                                <span class="continued">Em atendimento</span>
+                              }
+                            </button>
                             @if (isFirstBlock(appointment, minute)) {
-                              <strong>{{ appointment.customerName }}</strong><span>{{
-                                appointment.serviceName
-                              }}</span
-                              ><small
-                                >{{
-                                  appointment.startsAt | zonedDate: snapshot()!.timeZone : 'time'
-                                }}
-                                · Confirmado</small
-                              >
-                            } @else {
-                              <span class="continued">Em atendimento</span>
+                              <app-details-action
+                                [tenant]="tenant.id()"
+                                [appointmentId]="appointment.id"
+                              />
                             }
-                          </button>
+                          </div>
                         } @else if (isWorking(p, minute)) {
                           <button
                             class="free-slot"
@@ -189,28 +201,32 @@
         <details class="desktop-agenda cancelled-list">
           <summary>Atendimentos cancelados nesta data ({{ cancelledRows().length }})</summary>
           @for (a of cancelledRows(); track a.id) {
-            <button matButton (click)="open(a)">
-              {{ a.startsAt | zonedDate: a.timeZone : 'time' }} · {{ a.customerName }} ·
-              {{ a.serviceName }} · Cancelado
-            </button>
+            <div class="booking-actions">
+              <button matButton (click)="open(a)">
+                {{ a.startsAt | zonedDate: a.timeZone : 'time' }} · {{ a.customerName }} ·
+                {{ a.serviceName }} · Cancelado</button
+              ><app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+            </div>
           }
         </details>
       }
       <div class="mobile-agenda">
         @for (a of rows(); track a.id) {
-          <button class="mobile-appointment" (click)="open(a)">
-            <strong class="appointment-time">{{
-              a.startsAt | zonedDate: a.timeZone : 'time'
-            }}</strong>
-            <span
-              ><strong>{{ a.customerName }}</strong
-              ><span>{{ a.serviceName }}</span
-              ><small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small></span
-            >
-            <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
-              a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
-            }}</span>
-          </button>
+          <div class="booking-actions">
+            <button class="mobile-appointment" (click)="open(a)">
+              <strong class="appointment-time">{{
+                a.startsAt | zonedDate: a.timeZone : 'time'
+              }}</strong>
+              <span
+                ><strong>{{ a.customerName }}</strong
+                ><span>{{ a.serviceName }}</span
+                ><small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small></span
+              >
+              <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
+                a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
+              }}</span></button
+            ><app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+          </div>
         } @empty {
           <p class="empty">Nenhum atendimento nesta data para os filtros selecionados.</p>
         }

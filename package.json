@@ -4,12 +4,15 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve frontend",
-    "build": "ng build frontend",
-    "watch": "ng build --watch --configuration development",
+    "build": "node scripts/build.mjs",
+    "preview:cloudflare": "wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "check:cloudflare": "wrangler deploy --dry-run",
+    "deploy:cloudflare": "wrangler deploy",
+    "watch": "ng build frontend --watch --configuration development",
     "test": "ng test frontend",
     "start:cliente": "ng serve cliente",
     "start:estabelecimento": "ng serve estabelecimento",
-    "build:apps": "ng build cliente && ng build estabelecimento"
+    "build:apps": "node scripts/build.mjs --apps"
   },
   "private": true,
   "packageManager": "npm@11.12.1",
@@ -34,6 +37,7 @@
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "wrangler": "4.176.2"
   }
 }

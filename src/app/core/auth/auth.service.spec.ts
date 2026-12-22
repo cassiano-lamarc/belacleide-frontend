@@ -24,6 +24,21 @@ describe('Renewable sessions', () => {
     requests = TestBed.inject(HttpTestingController);
   });
   afterEach(() => requests.verify());
+  it('unblocks startup and ignores a late session when the API stalls', () => {
+    vi.useFakeTimers();
+    try {
+      const restored = vi.fn();
+      auth.restore().subscribe(restored);
+      const pending = requests.expectOne(url + '/auth/refresh');
+      vi.advanceTimersByTime(5000);
+      expect(restored).toHaveBeenCalledWith(null);
+      pending.flush({ token: 'late' });
+      expect(auth.signedIn()).toBe(false);
+      requests.expectNone(url + '/auth/me');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('keeps access tokens in memory and sends cookie requests with CSRF header', () => {
     auth.login('google').subscribe();
     const login = requests.expectOne(url + '/auth/google');

@@ -1,3 +1,4 @@
+import { DetailsAction } from './appointment-details';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 import { CalendarService } from './calendar.service';
 @Component({
   selector: 'app-calendar',
-  imports: [...MATERIAL, FormsModule, ZonedDatePipe, RouterLink, WorkspaceNav],
+  imports: [DetailsAction, ...MATERIAL, FormsModule, ZonedDatePipe, RouterLink, WorkspaceNav],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
 })

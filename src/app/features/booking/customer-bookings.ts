@@ -1,3 +1,4 @@
+import { MatTabsModule } from '@angular/material/tabs';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +11,17 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 
 @Component({
   selector: 'app-customer-bookings',
-  imports: [...MATERIAL, FormsModule, ZonedDatePipe],
+  imports: [...MATERIAL, MatTabsModule, FormsModule, ZonedDatePipe],
+  styles: [
+    `
+      .reservations {
+        display: grid;
+        gap: 1rem;
+        padding-block: 1rem;
+        grid-template-columns: minmax(0, 1fr);
+      }
+    `,
+  ],
   templateUrl: './customer-bookings.html',
 })
 export class CustomerBookings {
@@ -21,6 +32,7 @@ export class CustomerBookings {
   private readonly feedback = inject(FeedbackService);
   private readonly destroy = inject(DestroyRef);
   readonly rows = signal<Appointment[]>([]);
+  readonly history = signal(false);
   readonly page = signal(1);
   readonly loading = signal(false);
   readonly failed = signal(false);
@@ -39,7 +51,9 @@ export class CustomerBookings {
       this.loading.set(true);
       this.failed.set(false);
       const request = this.api
-        .get<Appointment[]>('/establishments/' + id + '/my-appointments?page=' + page)
+        .get<Appointment[]>(
+          '/establishments/' + id + '/my-appointments?page=' + page + '&history=' + this.history(),
+        )
         .subscribe({
           next: (rows) => {
             this.rows.set(rows);
@@ -52,6 +66,12 @@ export class CustomerBookings {
         });
       onCleanup(() => request.unsubscribe());
     });
+  }
+  selectTab(history: boolean) {
+    if (this.saving() || this.history() === history) return;
+    this.action.set(null);
+    this.page.set(1);
+    this.history.set(history);
   }
   open(appointment: Appointment, reschedule: boolean) {
     if (this.saving()) return;

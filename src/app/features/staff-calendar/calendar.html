@@ -98,6 +98,9 @@
                 }
               </div>
               <div class="appointment-actions">
+                @if (team) {
+                  <app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+                }
                 <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
                   a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
                 }}</span>

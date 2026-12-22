@@ -1,3 +1,4 @@
+import { validCustomerName } from '../customer-name';
 import { APP_AREA } from '../area';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -11,6 +12,7 @@ import {
   switchMap,
   tap,
   throwError,
+  timeout,
 } from 'rxjs';
 import { ApiService } from '../http/api.service';
 import { Identity } from '../models';
@@ -25,8 +27,34 @@ export class AuthService {
   private renewal?: Observable<{ token: string }>;
   private generation = 0;
   readonly token = signal('');
+  readonly suggestedName = signal('');
   readonly identity = signal<Identity | null>(null);
   readonly signedIn = computed(() => !!this.token());
+  readonly needsName = computed(() => {
+    const user = this.identity()?.user;
+    return !!user && (user.customerEnabled === false || !validCustomerName(user.name));
+  });
+  updateName(name: string) {
+    return this.api
+      .put<{ name: string; customerEnabled: boolean }>('/auth/me/name', { name: name.trim() })
+      .pipe(
+        tap((saved) => {
+          this.suggestedName.set('');
+          this.identity.update((current) =>
+            current
+              ? {
+                  ...current,
+                  user: {
+                    ...current.user,
+                    name: saved.name,
+                    customerEnabled: saved.customerEnabled,
+                  },
+                }
+              : null,
+          );
+        }),
+      );
+  }
   private sessionPost<T>(path: string, body: unknown = {}) {
     return this.http.post<T>(environment.apiUrl + '/auth/' + path, body, {
       withCredentials: true,
@@ -34,9 +62,13 @@ export class AuthService {
     });
   }
   login(idToken: string, area = 'cliente') {
-    return this.sessionPost<{ token: string }>('google', { idToken, area }).pipe(
+    return this.sessionPost<{ token: string; suggestedName?: string | null }>('google', {
+      idToken,
+      area,
+    }).pipe(
       tap((r) => {
         this.generation++;
+        this.suggestedName.set(validCustomerName(r.suggestedName) ? r.suggestedName!.trim() : '');
         this.token.set(r.token);
       }),
     );
@@ -71,6 +103,13 @@ export class AuthService {
     sessionStorage.removeItem('bc-token');
     return this.renewSession().pipe(
       switchMap(() => this.refresh()),
+      timeout({
+        first: 5000,
+        with: () => {
+          this.clear();
+          return of(null);
+        },
+      }),
       catchError(() => of(null)),
     );
   }
@@ -78,6 +117,7 @@ export class AuthService {
     this.generation++;
     this.token.set('');
     this.identity.set(null);
+    this.suggestedName.set('');
   }
   requireLogin() {
     this.clear();

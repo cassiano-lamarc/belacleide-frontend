@@ -238,6 +238,24 @@ describe('Booking flow', () => {
     c.windows.set([{ start: '2030-01-02T12:00:00Z', end: '2030-01-02T14:00:00Z' }]);
     return { c, api, fixture };
   }
+  it('preserves a linked selection for a signed-in customer with an incomplete name', () => {
+    const { c, api } = setup();
+    c.auth.token.set('test');
+    c.auth.identity.set({
+      user: { id: 'customer', name: '   ', email: 'a@example.org', customerEnabled: true },
+      memberships: [],
+    });
+    c.linkToken.set('link');
+    c.changeTime('09:20');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const book = vi.spyOn(api, 'book');
+    c.confirm();
+    expect(book).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/meus-dados'], {
+      queryParams: { returnUrl: '/agendar/link' },
+    });
+    expect(JSON.parse(sessionStorage.getItem('bc-booking-draft')!).time).toBe('09:20');
+  });
   it('confirms from the time step only once while pending', async () => {
     const { c, api, fixture } = setup();
     c.auth.token.set('test');

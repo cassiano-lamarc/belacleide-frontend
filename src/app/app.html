@@ -20,6 +20,9 @@
   </nav>
   <div class="account">
     @if (auth.signedIn()) {
+      @if (area !== 'estabelecimento') {
+        <a class="text-button" routerLink="/meus-dados">Meus dados</a>
+      }
       <span class="avatar">{{ (auth.identity()?.user?.name ?? 'B').slice(0, 1) }}</span><span
         class="account-name"
         >{{ auth.identity()?.user?.name }}</span

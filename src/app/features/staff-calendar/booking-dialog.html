@@ -32,9 +32,10 @@
           matInput
           name="name"
           [(ngModel)]="newCustomer.name"
-          maxlength="200"
+          maxlength="150"
+          [pattern]="namePattern"
           required
-        /><mat-error>Informe o nome.</mat-error></mat-form-field
+        /><mat-error>Informe um nome válido com até 150 caracteres.</mat-error></mat-form-field
       >
       <mat-form-field appearance="outline"
         ><mat-label>E-mail (opcional)</mat-label

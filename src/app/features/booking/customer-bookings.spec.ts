@@ -33,10 +33,38 @@ describe('Customer establishment history', () => {
     };
     fixture.detectChanges();
     http
-      .expectOne(environment.apiUrl + '/establishments/salon/my-appointments?page=1')
+      .expectOne(environment.apiUrl + '/establishments/salon/my-appointments?page=1&history=false')
       .flush([appointment]);
     return { fixture, c: fixture.componentInstance, http, appointment };
   }
+  it('opens history on page one without cancellation or rescheduling actions', () => {
+    const { fixture, c, http, appointment } = setup();
+    fixture.detectChanges();
+    c.open(appointment, false);
+    c.page.set(2);
+    fixture.nativeElement.querySelectorAll('[mat-tab-link]')[1].click();
+    fixture.detectChanges();
+    http
+      .expectOne(environment.apiUrl + '/establishments/salon/my-appointments?page=1&history=true')
+      .flush([
+        appointment,
+        {
+          ...appointment,
+          id: 'other',
+          status: 'Cancelled',
+          cancelledAt: appointment.startsAt,
+          cancellationReason: 'Viagem',
+        },
+      ]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement;
+    expect(page.querySelectorAll('.reservations article')).toHaveLength(2);
+    expect(page.textContent).toContain('Encerrado');
+    expect(page.textContent).toContain('Viagem');
+    expect(page.querySelector('.reservations button')).toBeNull();
+    expect(c.action()).toBeNull();
+    http.verify();
+  });
   it('requires a reason and opens the new booking only after the previous cancellation succeeds', () => {
     const { c, http, appointment } = setup();
     const reschedule = vi.spyOn(c.reschedule, 'emit');

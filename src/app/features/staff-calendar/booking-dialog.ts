@@ -1,3 +1,4 @@
+import { customerNamePattern, validCustomerName } from '../../core/customer-name';
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -94,6 +95,7 @@ export class PanelBookingDialog {
   readonly message = signal('');
   readonly cancelling = signal(false);
   reason = '';
+  readonly namePattern = customerNamePattern;
   newCustomer = { name: '', email: '', phone: '' };
   form = {
     serviceId: this.data.appointment?.serviceId ?? '',
@@ -166,7 +168,7 @@ export class PanelBookingDialog {
     this.key = crypto.randomUUID();
   }
   saveCustomer() {
-    if (this.saving() || !this.newCustomer.name.trim()) return;
+    if (this.saving() || !validCustomerName(this.newCustomer.name)) return;
     this.saving.set(true);
     this.api
       .createCustomer(this.data.tenant, this.newCustomer)

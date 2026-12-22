@@ -8,6 +8,16 @@
 
 # Node
 /node_modules
+/.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.pfx
+.npmrc.local
 npm-debug.log
 yarn-error.log
 
