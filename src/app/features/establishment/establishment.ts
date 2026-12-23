@@ -3,6 +3,7 @@ import { AddressField } from './address-field';
 import { Address } from '../../core/address.service';
 import { CnpjValidator } from '../../shared/ui/cnpj-validator';
 import { MATERIAL } from '../../shared/ui/material';
+import { TimeSelect } from '../../shared/ui/time-select';
 import { SearchSelect } from '../../shared/ui/search-select';
 import { afterNextRender, Component, effect, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -23,6 +24,7 @@ import { EstablishmentService } from './establishment.service';
     CnpjValidator,
     ...MATERIAL,
     SearchSelect,
+    TimeSelect,
     FormsModule,
     WorkspaceNav,
   ],
@@ -97,8 +99,9 @@ export class EstablishmentPage {
   remove(period: OpeningPeriod) {
     this.periods.update((p) => p.filter((x) => x !== period));
   }
-  change(period: OpeningPeriod, key: 'startMinute' | 'endMinute', value: string) {
-    this.periods.update((p) => p.map((x) => (x === period ? { ...x, [key]: toMinute(value) } : x)));
+  change(period: OpeningPeriod, key: 'startMinute' | 'endMinute', value: string | number) {
+    const minute = typeof value === 'number' ? value : toMinute(value);
+    this.periods.update((p) => p.map((x) => (x === period ? { ...x, [key]: minute } : x)));
   }
   repeatDay(day: number) {
     if (!this.tenant.admin()) return;

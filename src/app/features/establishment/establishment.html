@@ -114,69 +114,79 @@
         @if (!tenant.admin()) {
           <p class="note">Somente o Admin pode alterar o funcionamento.</p>
         }
-        @for (day of days; track day; let d = $index) {
-          <div class="opening-day">
-            <strong>{{ day }}</strong>
-            <div class="opening-periods">
-              @for (p of dayPeriods(d); track p) {
-                <div class="row">
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic"
-                    ><mat-label>Abertura</mat-label
-                    ><input
-                      matInput
-                      type="time"
-                      aria-label="Abertura"
-                      [disabled]="!tenant.admin()"
-                      [ngModel]="minuteLabel(p.startMinute)"
-                      (ngModelChange)="change(p, 'startMinute', $event)" /></mat-form-field
-                  ><span>até</span
-                  ><mat-form-field appearance="outline" subscriptSizing="dynamic"
-                    ><mat-label>Fechamento</mat-label
-                    ><input
-                      matInput
-                      type="time"
-                      aria-label="Fechamento"
-                      [disabled]="!tenant.admin()"
-                      [ngModel]="minuteLabel(p.endMinute)"
-                      (ngModelChange)="change(p, 'endMinute', $event)"
-                  /></mat-form-field>
-                  @if (tenant.admin()) {
+        <div class="opening-schedule">
+          @for (day of days; track day; let d = $index) {
+            <div class="opening-day">
+              <strong class="opening-day-name">{{ day }}</strong>
+              <div class="opening-periods">
+                @for (p of dayPeriods(d); track $index; let i = $index) {
+                  <div class="opening-period">
+                    <div class="opening-range">
+                      <div class="time-field">
+                        <span>Abertura</span>
+                        <app-time-select
+                          [label]="day + ' — abertura, período ' + (i + 1)"
+                          [disabled]="!tenant.admin() || saving()"
+                          [value]="p.startMinute"
+                          (valueChange)="change(p, 'startMinute', $event)"
+                        />
+                      </div>
+                      <span class="range-separator" aria-hidden="true">até</span>
+                      <div class="time-field">
+                        <span>Fechamento</span>
+                        <app-time-select
+                          [label]="day + ' — fechamento, período ' + (i + 1)"
+                          [disabled]="!tenant.admin() || saving()"
+                          [value]="p.endMinute"
+                          [allowMidnight]="true"
+                          (valueChange)="change(p, 'endMinute', $event)"
+                        />
+                      </div>
+                    </div>
+                    @if (tenant.admin()) {
+                      <button
+                        matIconButton
+                        class="remove-period"
+                        [disabled]="saving()"
+                        (click)="remove(p)"
+                        [attr.aria-label]="'Remover período ' + (i + 1) + ' de ' + day"
+                        matTooltip="Remover período"
+                      >
+                        <mat-icon svgIcon="close" />
+                      </button>
+                    }
+                  </div>
+                } @empty {
+                  <span class="closed-day">Fechado</span>
+                }
+              </div>
+              @if (tenant.admin()) {
+                <div class="opening-actions">
+                  <button
+                    matIconButton
+                    [disabled]="saving()"
+                    (click)="add(d)"
+                    [attr.aria-label]="'Adicionar período em ' + day"
+                    matTooltip="Adicionar período"
+                  >
+                    <mat-icon svgIcon="add" />
+                  </button>
+                  @if (dayPeriods(d).length) {
                     <button
-                      matButton
-                      class="text-button"
-                      (click)="remove(p)"
-                      aria-label="Remover período"
+                      matIconButton
+                      [disabled]="saving()"
+                      (click)="repeatDay(d)"
+                      [attr.aria-label]="'Repetir horários de ' + day + ' em todos os dias'"
+                      matTooltip="Repetir horários em todos os dias"
                     >
-                      Remover
+                      <mat-icon svgIcon="copy" />
                     </button>
                   }
                 </div>
-              } @empty {
-                <span class="muted">Fechado</span>
               }
             </div>
-            @if (tenant.admin()) {
-              <button
-                matIconButton
-                (click)="add(d)"
-                aria-label="Adicionar período"
-                matTooltip="Adicionar período"
-              >
-                <mat-icon svgIcon="add" />
-              </button>
-              @if (dayPeriods(d).length) {
-                <button
-                  matIconButton
-                  (click)="repeatDay(d)"
-                  aria-label="Repetir horários em todos os dias"
-                  matTooltip="Repetir horários em todos os dias"
-                >
-                  <mat-icon svgIcon="copy" />
-                </button>
-              }
-            }
-          </div>
-        }
+          }
+        </div>
         <p class="note">
           Repetir um dia substitui todas as faixas dos outros seis dias e ativa os dias fechados. A
           cópia fica no formulário para revisão antes de salvar.
