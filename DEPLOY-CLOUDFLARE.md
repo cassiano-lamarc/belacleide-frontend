@@ -25,12 +25,12 @@ Depois de salvar as configurações, uma atualização autorizada de `main` disp
 
 ## Configuração pública
 
-Enquanto a API não estiver publicada, deixe as duas variáveis abaixo ausentes. A interface pública abre sem aguardar uma sessão. Busca de dados, links de agendamento, autenticação e reservas dependem da API real.
+A API de produção está configurada por padrão em `https://belacleide-api.onrender.com/api`. A variável `PUBLIC_API_URL` permite substituir esse endereço sem alterar o código. Configure o Client ID público do Google para habilitar o login.
 
-| Variável de build opcional | Valor futuro |
+| Variável de build | Valor |
 | --- | --- |
-| `PUBLIC_API_URL` | URL HTTPS pública da API, terminada em `/api`, sem credenciais, parâmetros ou fragmento |
-| `PUBLIC_GOOGLE_CLIENT_ID` | Client ID do tipo Aplicativo da Web terminado em `.apps.googleusercontent.com`, somente quando houver API |
+| `PUBLIC_API_URL` | `https://belacleide-api.onrender.com/api` (padrão; opcional substituir por URL HTTPS pública terminada em `/api`) |
+| `PUBLIC_GOOGLE_CLIENT_ID` | Client ID do tipo Aplicativo da Web terminado em `.apps.googleusercontent.com` |
 
 Configure em **Builds**, pois as variáveis de execução do Worker não alteram arquivos estáticos. Publique uma nova versão após cada mudança. O script `scripts/build.mjs` injeta apenas esses dois valores públicos no Angular. Nunca coloque Client Secret, JWT, tokens, senhas ou chaves privadas nesses campos. O arquivo `.env.example` indica os nomes. O build lê o ambiente do processo. Para carregar um arquivo local ignorado pelo Git, execute `node --env-file=.env scripts/build.mjs`.
 
