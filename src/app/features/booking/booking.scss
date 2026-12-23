@@ -71,6 +71,7 @@ app-day-picker {
   align-items: start;
 }
 .booking-main {
+  scroll-margin-block-start: 16px;
   min-width: 0;
   background: white;
   border: 1px solid var(--border);

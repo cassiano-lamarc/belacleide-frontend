@@ -1,3 +1,4 @@
+import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,7 +12,7 @@ import { StaffService } from '../staff/staff.service';
 
 @Component({
   selector: 'app-business',
-  imports: [RouterLink, ...MATERIAL],
+  imports: [Skeleton, ButtonLoading, RouterLink, ...MATERIAL],
   templateUrl: './business.html',
   styleUrl: './business.scss',
 })
@@ -23,6 +24,8 @@ export class Business {
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly acting = signal('');
+  readonly accepting = signal(false);
+  readonly entering = signal('');
   readonly opening = signal(false);
   private readonly router = inject(Router);
   private readonly feedback = inject(FeedbackService);
@@ -44,29 +47,49 @@ export class Business {
   load() {
     this.loading.set(true);
     this.failed.set(false);
-    return this.api.received().pipe(takeUntilDestroyed(this.destroy), finalize(() => this.loading.set(false))).subscribe({
-      next: (rows) => this.invitations.set(rows),
-      error: () => this.failed.set(true),
-    });
+    return this.api
+      .received()
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (rows) => this.invitations.set(rows),
+        error: () => this.failed.set(true),
+      });
   }
   respond(id: string, accept: boolean) {
     if (this.acting()) return;
+    this.accepting.set(accept);
     this.acting.set(id);
     const action = accept ? this.api.acceptReceived(id) : this.api.rejectReceived(id);
-    action.pipe(takeUntilDestroyed(this.destroy), finalize(() => this.acting.set(''))).subscribe({
-      next: () => {
-        this.invitations.update((rows) => rows.filter((i) => i.id !== id));
-        this.feedback.done(accept ? 'Vínculo aceito com sucesso.' : 'Convite recusado.');
-        if (accept) this.auth.refresh().pipe(takeUntilDestroyed(this.destroy)).subscribe({
-          error: () => this.feedback.fail('Vínculo aceito. Atualize a página para ver seu estabelecimento.'),
-        });
-      },
-      error: () => this.load(),
-    });
+    action
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.acting.set('')),
+      )
+      .subscribe({
+        next: () => {
+          this.invitations.update((rows) => rows.filter((i) => i.id !== id));
+          this.feedback.done(accept ? 'Vínculo aceito com sucesso.' : 'Convite recusado.');
+          if (accept)
+            this.auth
+              .refresh()
+              .pipe(takeUntilDestroyed(this.destroy))
+              .subscribe({
+                error: () =>
+                  this.feedback.fail(
+                    'Vínculo aceito. Atualize a página para ver seu estabelecimento.',
+                  ),
+              });
+        },
+        error: () => this.load(),
+      });
   }
   async enter(id: string) {
     if (this.opening()) return;
     this.tenant.select(id);
+    this.entering.set(id);
     this.opening.set(true);
     try {
       if (!(await this.router.navigate(['/painel'])))
@@ -75,6 +98,7 @@ export class Business {
       this.feedback.fail('Não foi possível abrir a agenda. Tente novamente.');
     } finally {
       this.opening.set(false);
+      this.entering.set('');
     }
   }
 }

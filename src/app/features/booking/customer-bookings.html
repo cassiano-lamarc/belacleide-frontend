@@ -11,7 +11,7 @@
   <mat-tab-nav-panel #panel>
     <div class="reservations">
       @if (loading()) {
-        <p role="status">Carregando suas reservas…</p>
+        <app-skeleton label="Carregando suas reservas…" variant="rows" [count]="3" />
       }
       @if (failed()) {
         <p role="alert">Não foi possível consultar suas reservas.</p>
@@ -77,13 +77,15 @@
             ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
           >
           <button matButton class="button" [disabled]="!reason().trim() || saving()">
-            {{
-              saving()
-                ? 'Cancelando…'
-                : pending.reschedule
+            <app-button-loading
+              [busy]="saving()"
+              [label]="
+                pending.reschedule
                   ? 'Cancelar anterior e escolher novo horário'
                   : 'Confirmar cancelamento'
-            }}
+              "
+              busyLabel="Cancelando…"
+            />
           </button>
           <button
             matButton

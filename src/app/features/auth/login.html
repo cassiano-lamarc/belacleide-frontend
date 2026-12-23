@@ -4,13 +4,13 @@
     <p class="eyebrow">BEM-VINDA AO SEU MOMENTO</p>
     <h1>{{ area === 'estabelecimento' ? 'Área do estabelecimento' : 'Área do cliente' }}</h1>
     <p class="muted">Entre com sua conta Google para continuar a ação escolhida.</p>
-    @if (auth.signedIn()) {
+    @if (auth.signedIn() && !busy()) {
       <p>Você já está conectado.</p>
       <a class="button" [routerLink]="area === 'estabelecimento' ? '/area-estabelecimento' : '/'"
         >Continuar</a
       >
     } @else {
-      <div #googleButton class="google-button"></div>
+      <div #googleButton class="google-button" [hidden]="busy()"></div>
       @if (!configured) {
         <p class="note">
           O login estará disponível após a configuração do Google Client ID nos ambientes do
@@ -18,7 +18,7 @@
         </p>
       }
       @if (busy()) {
-        <p role="status">Entrando…</p>
+        <app-spinner label="Entrando…" />
       }
     }
     <p class="login-foot">Uma conta para todos os seus momentos de cuidado.</p>

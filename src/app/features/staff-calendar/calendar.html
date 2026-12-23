@@ -79,7 +79,7 @@
         <span class="muted">{{ rows().length }} agendamentos</span>
       </div>
       @if (loading()) {
-        <p class="loading" role="status">Carregando agenda…</p>
+        <app-skeleton label="Carregando agenda…" variant="rows" [count]="4" />
       } @else {
         <div class="appointment-list">
           @for (a of rows(); track a.id) {
@@ -174,12 +174,12 @@
           [disabled]="!reason().trim() || saving()"
           (click)="cancel()"
         >
-          {{ saving() ? 'Cancelando…' : 'Confirmar cancelamento' }}</button><button
-          matButton
-          class="text-button"
-          [disabled]="saving()"
-          (click)="cancelling.set(null)"
-        >
+          <app-button-loading
+            [busy]="saving()"
+            label="Confirmar cancelamento"
+            busyLabel="Cancelando…"
+          /></button
+        ><button matButton class="text-button" [disabled]="saving()" (click)="cancelling.set(null)">
           Manter reserva
         </button>
       </div>

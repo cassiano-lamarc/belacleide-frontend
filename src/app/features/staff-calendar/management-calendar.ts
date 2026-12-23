@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/ui/loading';
 import { DetailsAction } from './appointment-details';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import { BookingDialogData, PanelBookingDialog } from './booking-dialog';
 @Component({
   selector: 'app-management-calendar',
   imports: [
+    Skeleton,
     DetailsAction,
     ...MATERIAL,
     DayPicker,

@@ -105,7 +105,7 @@
       ><span class="off">Fora do expediente ou bloqueado</span>
     </div>
     @if (loading()) {
-      <p role="status">Carregando agenda…</p>
+      <app-skeleton label="Carregando agenda…" variant="rows" [count]="4" />
     } @else if (failed()) {
       <p role="alert">Não foi possível carregar a agenda. Tente atualizar.</p>
     } @else {

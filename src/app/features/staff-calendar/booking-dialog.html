@@ -1,4 +1,4 @@
-<div class="dialog-heading">
+<div class="dialog-heading" [attr.inert]="criticalLabel() ? '' : null">
   <h2 mat-dialog-title>
     {{
       creatingCustomer()
@@ -20,7 +20,7 @@
     <mat-icon svgIcon="close" />
   </button>
 </div>
-<mat-dialog-content>
+<mat-dialog-content [attr.inert]="criticalLabel() ? '' : null" [attr.aria-busy]="!!criticalLabel()">
   @if (message()) {
     <p role="alert" class="form-message">{{ message() }}</p>
   }
@@ -64,7 +64,11 @@
         Com o e-mail da conta Google, o cliente poderá consultar a reserva em Meus agendamentos.
       </p>
       <button matButton="filled" type="submit" [disabled]="customerForm.invalid || saving()">
-        Salvar e selecionar cliente
+        <app-button-loading
+          [busy]="saving()"
+          label="Salvar e selecionar cliente"
+          busyLabel="Salvando…"
+        />
       </button>
       <button matButton type="button" (click)="creatingCustomer.set(false)" [disabled]="saving()">
         Voltar ao agendamento
@@ -188,13 +192,11 @@
         type="submit"
         [disabled]="bookingForm.invalid || !customer() || !startsAt() || saving() || loadingSlots()"
       >
-        {{
-          saving()
-            ? 'Salvando…'
-            : data.appointment
-              ? 'Confirmar reagendamento'
-              : 'Confirmar agendamento'
-        }}
+        <app-button-loading
+          [busy]="saving()"
+          [label]="data.appointment ? 'Confirmar reagendamento' : 'Confirmar agendamento'"
+          busyLabel="Salvando…"
+        />
       </button>
     </form>
   } @else if (data.appointment; as a) {
@@ -240,7 +242,11 @@
         ><textarea matInput [(ngModel)]="reason" maxlength="2000" required></textarea>
       </mat-form-field>
       <button matButton="filled" [disabled]="!reason.trim() || saving()" (click)="cancel()">
-        Confirmar cancelamento
+        <app-button-loading
+          [busy]="saving()"
+          label="Confirmar cancelamento"
+          busyLabel="Cancelando…"
+        />
       </button>
       <button matButton [disabled]="saving()" (click)="cancelling.set(false)">
         Manter reserva
@@ -248,3 +254,7 @@
     }
   }
 </mat-dialog-content>
+
+@if (criticalLabel(); as label) {
+  <app-loading-overlay [label]="label" />
+}

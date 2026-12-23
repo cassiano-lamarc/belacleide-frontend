@@ -66,7 +66,11 @@
       </p>
       <div class="row">
         <button matButton class="button" [disabled]="!address() || createForm.invalid || saving()">
-          {{ saving() ? 'Cadastrando…' : 'Cadastrar estabelecimento' }}
+          <app-button-loading
+            [busy]="saving()"
+            label="Cadastrar estabelecimento"
+            busyLabel="Cadastrando…"
+          />
         </button>
         @if (tenant.id()) {
           <button
@@ -107,7 +111,11 @@
           </div>
           @if (tenant.admin()) {
             <button matButton class="button" [disabled]="saving()" (click)="saveOpening()">
-              {{ saving() ? 'Salvando…' : 'Salvar funcionamento' }}
+              <app-button-loading
+                [busy]="saving()"
+                label="Salvar funcionamento"
+                busyLabel="Salvando…"
+              />
             </button>
           }
         </div>
@@ -197,5 +205,9 @@
         </p>
       </section>
     </div>
+  } @else if (loading()) {
+    <app-spinner label="Carregando estabelecimento…" />
+  } @else if (failed()) {
+    <p role="alert">Não foi possível carregar o estabelecimento.</p>
   }
 </div>

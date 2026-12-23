@@ -11,6 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import '../../core.config';
 import { Appointment, Service } from '../../core/models';
 import { Booking } from './booking';
+import { LoadingService } from '../../core/http/loading.service';
 import { BookingService } from './booking.service';
 describe('Booking flow', () => {
   afterEach(() => sessionStorage.removeItem('bc-booking-draft'));
@@ -329,6 +330,27 @@ describe('Booking flow', () => {
     });
     expect(JSON.parse(sessionStorage.getItem('bc-booking-draft')!).time).toBe('09:20');
   });
+  it('scrolls and focuses the newly rendered booking step after each advance', () => {
+    const { c, api, fixture } = setup();
+    const service = c.service()!;
+    const professional = c.professional()!;
+    vi.spyOn(api, 'professionals').mockReturnValue(of([professional]));
+    vi.spyOn(api, 'availability').mockReturnValue(
+      of({ timeZone: 'America/Bahia', serverNow: '2030-01-01T00:00:00Z', windows: [] }),
+    );
+    fixture.detectChanges();
+    const panel = fixture.nativeElement.querySelector('.booking-main') as HTMLElement;
+    const scroll = vi.fn();
+    panel.scrollIntoView = scroll;
+    c.chooseService(service);
+    fixture.detectChanges();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(document.activeElement?.textContent).toContain('Com quem você quer se cuidar?');
+    c.chooseProfessional(professional);
+    fixture.detectChanges();
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(document.activeElement?.textContent).toContain('Encontre o melhor horário');
+  });
   it('confirms from the time step only once while pending', async () => {
     const { c, api, fixture } = setup();
     c.auth.token.set('test');
@@ -344,6 +366,10 @@ describe('Booking flow', () => {
     button.click();
     button.click();
     expect(api.book).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(LoadingService).blockingLabel()).toBe('Confirmando agendamento…');
+    request.error({ status: 500 });
+    expect(TestBed.inject(LoadingService).blockingLabel()).toBe('');
+    expect(c.submitting()).toBe(false);
     expect(c.steps).toHaveLength(3);
   });
   it('displays the current Material tab after navigation', async () => {
