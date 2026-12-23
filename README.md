@@ -24,9 +24,9 @@ Cadastre as duas origens no Google e configure `FrontendUrl` (cliente) e `Busine
 
 ## Configuração
 
-Para `npm start`, edite `src/environments/environment.development.ts`. Para produção, consulte [Publicação no Cloudflare Workers](DEPLOY-CLOUDFLARE.md). Os scripts de build leem `PUBLIC_API_URL` e `PUBLIC_GOOGLE_CLIENT_ID` do ambiente. Sem esses valores, a interface pública inicia com a API e o login desativados.
+Para `npm start`, edite `src/environments/environment.development.ts`. Para produção, consulte [Publicação no Cloudflare Workers](DEPLOY-CLOUDFLARE.md). Os scripts de build leem `PUBLIC_API_URL` e `PUBLIC_GOOGLE_CLIENT_ID` do ambiente. Por padrão, o build de produção aponta para `https://belacleide-api.onrender.com/api`; `PUBLIC_API_URL` permite substituir esse endereço. Sem `PUBLIC_GOOGLE_CLIENT_ID`, o login Google fica desativado.
 
-- `apiUrl`: endereço da API, incluindo `/api` e sem barra final. Apenas no desenvolvimento o padrão é `http://localhost:5080/api`.
+- `apiUrl`: endereço da API, incluindo `/api` e sem barra final. Em desenvolvimento, o padrão continua sendo `http://localhost:5080/api`.
 - `googleClientId`: Client ID OAuth público do Google, igual ao configurado na API. Cadastre a origem do frontend nas origens JavaScript autorizadas da credencial Google.
 
 No backend, configure `FrontendUrl` com a origem do frontend para permitir CORS e gerar links de convite. A API pode estar em outra máquina ou repositório. Em produção, use HTTPS.
