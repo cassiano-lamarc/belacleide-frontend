@@ -1,3 +1,4 @@
+import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { MATERIAL } from '../../shared/ui/material';
 import { SearchSelect } from '../../shared/ui/search-select';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -11,7 +12,7 @@ import { localDate, minuteLabel, toMinute } from '../../shared/time';
 import { CatalogService } from './catalog.service';
 @Component({
   selector: 'app-catalog',
-  imports: [...MATERIAL, SearchSelect, FormsModule, WorkspaceNav],
+  imports: [Skeleton, ButtonLoading, ...MATERIAL, SearchSelect, FormsModule, WorkspaceNav],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })
@@ -31,6 +32,9 @@ export class Catalog {
   readonly selected = signal<string[]>([]);
   readonly blocks = signal<Block[]>([]);
   readonly saving = signal(false);
+  readonly savingAction = signal('');
+  readonly loading = signal(false);
+  readonly failed = signal(false);
   readonly categories = computed(() => [...new Set(this.services().map((s) => s.category))]);
   readonly minuteLabel = minuteLabel;
   readonly durations = Array.from({ length: 10 }, (_, i) => (i + 1) * 20);
@@ -65,10 +69,13 @@ export class Catalog {
     this.requests.unsubscribe();
     this.requests = new Subscription();
     const id = this.tenant.id();
+    this.loading.set(true);
+    this.failed.set(false);
     this.requests.add(
       this.api
         .list(id, this.tenant.admin())
-        .subscribe({ next: (rows) => this.services.set(rows), error: () => {} }),
+        .pipe(finalize(() => this.loading.set(false)))
+        .subscribe({ next: (rows) => this.services.set(rows), error: () => this.failed.set(true) }),
     );
     if (this.tenant.performsServices()) {
       this.requests.add(
@@ -96,27 +103,45 @@ export class Catalog {
     this.selected.update((ids) => (enabled ? [...ids, id] : ids.filter((x) => x !== id)));
   }
   save(s: Service) {
+    if (this.saving()) return;
+    this.savingAction.set(s.id);
+    this.saving.set(true);
     const updated = { ...this.draft(s) };
-    this.api.update(this.tenant.id(), updated).subscribe({
-      next: () => {
-        this.services.update((rows) => rows.map((row) => (row.id === s.id ? updated : row)));
-        this.drafts.update((rows) => {
-          const next = { ...rows };
-          delete next[s.id];
-          return next;
-        });
-        this.feedback.done(
-          'Serviço atualizado. A nova duração será aplicada às próximas reservas.',
-        );
-      },
-      error: () => {},
-    });
+    this.api
+      .update(this.tenant.id(), updated)
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.services.update((rows) => rows.map((row) => (row.id === s.id ? updated : row)));
+          this.drafts.update((rows) => {
+            const next = { ...rows };
+            delete next[s.id];
+            return next;
+          });
+          this.feedback.done(
+            'Serviço atualizado. A nova duração será aplicada às próximas reservas.',
+          );
+        },
+        error: () => {},
+      });
   }
   saveMine() {
+    if (this.saving()) return;
+    this.savingAction.set('mine');
     this.saving.set(true);
     this.api
       .setMine(this.tenant.id(), this.selected())
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
         next: () => this.feedback.done('Seus serviços foram atualizados.'),
         error: () => {},
@@ -124,10 +149,16 @@ export class Catalog {
   }
   createService() {
     if (this.saving()) return;
+    this.savingAction.set('create');
     this.saving.set(true);
     this.api
       .create(this.tenant.id(), this.serviceForm)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
         next: () => {
           this.serviceForm = { name: '', category: '', durationMinutes: 20, price: 0 };
@@ -139,10 +170,16 @@ export class Catalog {
   }
   seedCatalog() {
     if (this.saving()) return;
+    this.savingAction.set('seed');
     this.saving.set(true);
     this.api
       .seed(this.tenant.id())
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
         next: () => {
           this.feedback.done('Catálogo ampliado sem substituir suas personalizações.');
@@ -159,6 +196,8 @@ export class Catalog {
     );
   }
   addBlock() {
+    if (this.saving()) return;
+    this.savingAction.set('block');
     this.saving.set(true);
     const f = this.blockForm;
     this.api
@@ -168,7 +207,12 @@ export class Catalog {
         startMinute: toMinute(f.start),
         endMinute: toMinute(f.end),
       })
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
         next: () => {
           this.feedback.done('Período bloqueado. Reservas confirmadas foram preservadas.');

@@ -1,7 +1,11 @@
 <main class="page business-page">
   <header class="selection-heading">
     <h1>Escolha o estabelecimento que deseja gerenciar</h1>
-    <a class="button button-outline" routerLink="/estabelecimento" [queryParams]="{ cadastro: 'novo' }">
+    <a
+      class="button button-outline"
+      routerLink="/estabelecimento"
+      [queryParams]="{ cadastro: 'novo' }"
+    >
       <mat-icon svgIcon="add" /> Cadastrar meu estabelecimento
     </a>
   </header>
@@ -21,9 +25,26 @@
           </div>
           <div class="card-actions">
             @if (m.role === 'Admin') {
-              <a class="text-button" [routerLink]="['/estabelecimento', m.establishmentId, 'editar']">Editar</a>
+              <a
+                class="text-button"
+                [routerLink]="['/estabelecimento', m.establishmentId, 'editar']"
+                >Editar</a
+              >
             }
-            <button class="button button-small" [disabled]="opening()" (click)="enter(m.establishmentId)">Entrar no painel <mat-icon svgIcon="chevron_right" /></button>
+            <button
+              class="button button-small"
+              [disabled]="opening()"
+              (click)="enter(m.establishmentId)"
+            >
+              <app-button-loading
+                [busy]="entering() === m.establishmentId"
+                label="Entrar no painel"
+                busyLabel="Abrindo painel…"
+              />
+              @if (entering() !== m.establishmentId) {
+                <mat-icon svgIcon="chevron_right" />
+              }
+            </button>
           </div>
         </article>
       } @empty {
@@ -33,12 +54,17 @@
     <section class="selection-section" aria-labelledby="received-title">
       <div class="section-heading">
         <h2 id="received-title">Convites recebidos</h2>
-        @if (!loading() && !failed()) { <span class="count">{{ invitations().length }}</span> }
+        @if (!loading() && !failed()) {
+          <span class="count">{{ invitations().length }}</span>
+        }
       </div>
       @if (loading()) {
-        <div class="empty-card" role="status">Carregando convites…</div>
+        <app-skeleton label="Carregando convites…" variant="rows" [count]="2" />
       } @else if (failed()) {
-        <div class="empty-card" role="alert">Não foi possível carregar os convites. <button class="text-button" (click)="load()">Tentar novamente</button></div>
+        <div class="empty-card" role="alert">
+          Não foi possível carregar os convites.
+          <button class="text-button" (click)="load()">Tentar novamente</button>
+        </div>
       } @else {
         @for (i of invitations(); track i.id) {
           <article class="establishment-card invitation">
@@ -52,8 +78,28 @@
               <span class="status pending">Pendente</span>
             </div>
             <div class="card-actions">
-              <button class="button button-small reject" [disabled]="!!acting()" (click)="respond(i.id, false)">Recusar</button>
-              <button class="button button-small accept" [disabled]="!!acting()" (click)="respond(i.id, true)"><mat-icon svgIcon="success" /> Aceitar vínculo</button>
+              <button
+                class="button button-small reject"
+                [disabled]="!!acting()"
+                (click)="respond(i.id, false)"
+              >
+                <app-button-loading
+                  [busy]="acting() === i.id && !accepting()"
+                  label="Recusar"
+                  busyLabel="Recusando…"
+                />
+              </button>
+              <button
+                class="button button-small accept"
+                [disabled]="!!acting()"
+                (click)="respond(i.id, true)"
+              >
+                <app-button-loading
+                  [busy]="acting() === i.id && accepting()"
+                  label="Aceitar vínculo"
+                  busyLabel="Aceitando…"
+                />
+              </button>
             </div>
           </article>
         } @empty {

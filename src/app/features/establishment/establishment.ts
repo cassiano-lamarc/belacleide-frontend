@@ -1,3 +1,4 @@
+import { ButtonLoading, Spinner } from '../../shared/ui/loading';
 import { typeOptions } from './types';
 import { AddressField } from './address-field';
 import { Address } from '../../core/address.service';
@@ -19,6 +20,8 @@ import { EstablishmentService } from './establishment.service';
 @Component({
   selector: 'app-establishment',
   imports: [
+    ButtonLoading,
+    Spinner,
     RouterLink,
     AddressField,
     CnpjValidator,
@@ -38,6 +41,8 @@ export class EstablishmentPage {
   private readonly api = inject(EstablishmentService);
   private readonly feedback = inject(FeedbackService);
   readonly establishment = signal<Establishment | null>(null);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -69,24 +74,29 @@ export class EstablishmentPage {
     effect((onCleanup) => {
       const id = this.tenant.id();
       this.establishment.set(null);
+      this.loading.set(!!id);
+      this.failed.set(false);
       if (!id) return;
-      const sub = this.api.get(id).subscribe({
-        next: (r) => {
-          this.establishment.set(r.establishment);
-          this.periods.set(r.periods);
-          if (this.onboarding() || this.route.snapshot.fragment === 'funcionamento') {
-            afterNextRender(
-              () => {
-                const heading = document.getElementById('funcionamento');
-                heading?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-                heading?.focus({ preventScroll: true });
-              },
-              { injector: this.injector },
-            );
-          }
-        },
-        error: () => {},
-      });
+      const sub = this.api
+        .get(id)
+        .pipe(finalize(() => this.loading.set(false)))
+        .subscribe({
+          next: (r) => {
+            this.establishment.set(r.establishment);
+            this.periods.set(r.periods);
+            if (this.onboarding() || this.route.snapshot.fragment === 'funcionamento') {
+              afterNextRender(
+                () => {
+                  const heading = document.getElementById('funcionamento');
+                  heading?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+                  heading?.focus({ preventScroll: true });
+                },
+                { injector: this.injector },
+              );
+            }
+          },
+          error: () => this.failed.set(true),
+        });
       onCleanup(() => sub.unsubscribe());
     });
   }

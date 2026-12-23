@@ -1,3 +1,4 @@
+import { ButtonLoading, LoadingOverlay } from '../../shared/ui/loading';
 import { customerPhonePattern, CustomerPhoneInput } from '../../core/customer-phone';
 import { customerNamePattern, validCustomerName } from '../../core/customer-name';
 import { CurrencyPipe } from '@angular/common';
@@ -39,6 +40,8 @@ export interface BookingDialogData {
 @Component({
   selector: 'app-panel-booking',
   imports: [
+    ButtonLoading,
+    LoadingOverlay,
     CustomerPhoneInput,
     ...MATERIAL,
     MatDialogModule,
@@ -94,6 +97,7 @@ export class PanelBookingDialog {
     () => this.slots().find((s) => clock(s, this.data.timeZone) === this.timeText()) ?? '',
   );
   readonly saving = signal(false);
+  readonly criticalLabel = signal('');
   readonly loadingSlots = signal(false);
   readonly message = signal('');
   readonly cancelling = signal(false);
@@ -272,6 +276,9 @@ export class PanelBookingDialog {
   }
   save() {
     if (this.saving() || !this.startsAt() || !this.customer() || !this.data.canManage) return;
+    const originalDisableClose = this.ref.disableClose;
+    this.ref.disableClose = true;
+    this.criticalLabel.set('Confirmando agendamento…');
     this.saving.set(true);
     this.message.set('');
     this.api
@@ -289,7 +296,11 @@ export class PanelBookingDialog {
       )
       .pipe(
         takeUntilDestroyed(this.destroy),
-        finalize(() => this.saving.set(false)),
+        finalize(() => {
+          this.saving.set(false);
+          this.criticalLabel.set('');
+          this.ref.disableClose = originalDisableClose;
+        }),
       )
       .subscribe({
         next: () => this.ref.close(true),
@@ -309,12 +320,19 @@ export class PanelBookingDialog {
   cancel() {
     if (!this.data.canCancel || !this.data.appointment || !this.reason.trim() || this.saving())
       return;
+    const originalDisableClose = this.ref.disableClose;
+    this.ref.disableClose = true;
+    this.criticalLabel.set('Cancelando atendimento…');
     this.saving.set(true);
     this.api
       .cancel(this.data.appointment.id, this.reason)
       .pipe(
         takeUntilDestroyed(this.destroy),
-        finalize(() => this.saving.set(false)),
+        finalize(() => {
+          this.saving.set(false);
+          this.criticalLabel.set('');
+          this.ref.disableClose = originalDisableClose;
+        }),
       )
       .subscribe({
         next: () => this.ref.close(true),

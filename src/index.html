@@ -12,6 +12,30 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div
+        role="status"
+        id="app-startup"
+        style="
+          min-height: 100dvh;
+          display: grid;
+          place-content: center;
+          justify-items: center;
+          gap: 16px;
+          color: #633b68;
+          font:
+            16px system-ui,
+            sans-serif;
+        "
+      >
+        <span aria-hidden="true" style="font-size: 25px; font-weight: 600">Bela Cleide</span>
+        <span
+          class="bc-spinner"
+          aria-hidden="true"
+          style="width: 36px; height: 36px; border-width: 3px"
+        ></span>
+        <span>Carregando aplicação…</span>
+      </div>
+    </app-root>
   </body>
 </html>

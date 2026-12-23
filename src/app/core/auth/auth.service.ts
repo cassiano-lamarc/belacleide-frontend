@@ -14,6 +14,7 @@ import {
   throwError,
   timeout,
 } from 'rxjs';
+import { LoadingService } from '../http/loading.service';
 import { ApiService } from '../http/api.service';
 import { Identity } from '../models';
 import { environment } from '../../../environments/environment';
@@ -22,6 +23,7 @@ import { environment } from '../../../environments/environment';
 export class AuthService {
   private readonly area = inject(APP_AREA);
   private readonly api = inject(ApiService);
+  private readonly loading = inject(LoadingService);
   private readonly http = new HttpClient(inject(HttpBackend));
   private readonly router = inject(Router);
   private renewal?: Observable<{ token: string }>;
@@ -60,10 +62,12 @@ export class AuthService {
       );
   }
   private sessionPost<T>(path: string, body: unknown = {}) {
-    return this.http.post<T>(environment.apiUrl + '/auth/' + path, body, {
-      withCredentials: true,
-      headers: { 'X-Session-Request': '1' },
-    });
+    return this.loading.track(() =>
+      this.http.post<T>(environment.apiUrl + '/auth/' + path, body, {
+        withCredentials: true,
+        headers: { 'X-Session-Request': '1' },
+      }),
+    );
   }
   login(idToken: string, area = 'cliente') {
     return this.sessionPost<{ token: string; suggestedName?: string | null }>('google', {

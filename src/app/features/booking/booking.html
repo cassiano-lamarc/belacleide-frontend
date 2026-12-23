@@ -7,7 +7,7 @@
     </section>
   } @else {
     @if (linkToken() && loading() && !establishment()) {
-      <p role="status">Carregando estabelecimento…</p>
+      <app-spinner label="Carregando estabelecimento…" />
     }
     @if (establishment() && auth.signedIn()) {
       <header class="panel">
@@ -103,7 +103,7 @@
               (choose)="openProfile($event)"
             />
             @if (loading()) {
-              <p role="status">Buscando estabelecimentos…</p>
+              <app-skeleton label="Buscando estabelecimentos…" variant="rows" [count]="3" />
             } @else if (failed()) {
               <p role="alert">
                 Não foi possível carregar os resultados. Tente pesquisar novamente.
@@ -167,11 +167,11 @@
             [attr.inert]="submitting() ? '' : null"
             [attr.aria-busy]="submitting()"
           >
-            <section class="booking-main">
+            <section #bookingMain class="booking-main">
               <ol class="steps" aria-label="Etapas do agendamento">
                 @for (label of steps; track label; let i = $index) {
                   <li [class.current]="step() === i" [class.passed]="step() > i">
-                    <button type="button" [disabled]="i > step()" (click)="step.set(i)">
+                    <button type="button" [disabled]="i > step()" (click)="goToStep(i)">
                       <span>{{ step() > i ? '✓' : i + 1 }}</span>{{ label }}
                     </button>
                   </li>
@@ -179,7 +179,7 @@
               </ol>
               @if (step() === 0) {
                 <div class="section-title">
-                  <h2>Escolha um serviço</h2>
+                  <h2 tabindex="-1">Escolha um serviço</h2>
                   <span>{{ services().length }} cuidados para você</span>
                 </div>
                 <div class="category-tabs" aria-label="Categorias">
@@ -195,7 +195,12 @@
                   }
                 </div>
                 @if (loading()) {
-                  <p class="loading" role="status">Carregando serviços…</p>
+                  <app-skeleton label="Carregando serviços…" [count]="6" />
+                } @else if (servicesFailed()) {
+                  <p role="alert">Não foi possível carregar os serviços.</p>
+                  <button matButton (click)="chooseEstablishment(establishment()!.id)">
+                    Tentar novamente
+                  </button>
                 }
                 <div class="service-grid">
                   @for (s of visibleServices(); track s.id) {
@@ -217,15 +222,18 @@
                       ><span class="service-plus">+</span>
                     </button>
                   } @empty {
-                    @if (!loading()) {
+                    @if (!loading() && !servicesFailed()) {
                       <p class="empty">Nenhum serviço disponível nesta categoria.</p>
                     }
                   }
                 </div>
               }
               @if (step() === 1) {
-                <h2>Com quem você quer se cuidar?</h2>
+                <h2 tabindex="-1">Com quem você quer se cuidar?</h2>
                 <p class="muted">Profissionais que atendem {{ service()?.name.toLowerCase() }}.</p>
+                @if (loading()) {
+                  <app-skeleton label="Buscando profissionais…" [count]="4" />
+                }
                 <div class="professional-grid">
                   @for (p of professionals(); track p.id) {
                     <button
@@ -247,18 +255,14 @@
                       >
                     </button>
                   } @empty {
-                    <p class="empty">
-                      {{
-                        loading()
-                          ? 'Buscando profissionais…'
-                          : 'Ainda não há profissionais habilitados para este serviço.'
-                      }}
-                    </p>
+                    @if (!loading()) {
+                      <p class="empty">Ainda não há profissionais habilitados para este serviço.</p>
+                    }
                   }
                 </div>
               }
               @if (step() === 2) {
-                <h2>Encontre o melhor horário</h2>
+                <h2 tabindex="-1">Encontre o melhor horário</h2>
                 <app-day-picker
                   label="Qual dia fica melhor?"
                   [value]="date()"
@@ -307,7 +311,7 @@
                   }
                 }
                 @if (loading()) {
-                  <p role="status">Consultando disponibilidade…</p>
+                  <app-skeleton label="Consultando disponibilidade…" variant="rows" [count]="3" />
                 } @else {
                   <h3 class="window-heading">Horários disponíveis</h3>
                   <div class="window-list">
@@ -329,7 +333,7 @@
               }
               <div class="booking-bottom">
                 @if (step() > 0) {
-                  <button matButton class="text-button" (click)="step.set(step() - 1)">
+                  <button matButton class="text-button" (click)="goToStep(step() - 1)">
                     Voltar
                   </button>
                 }
@@ -340,13 +344,11 @@
                     [disabled]="!startsAt() || submitting()"
                     (click)="confirm()"
                   >
-                    {{
-                      submitting()
-                        ? 'Confirmando…'
-                        : auth.signedIn()
-                          ? 'Confirmar agendamento'
-                          : 'Entrar para confirmar'
-                    }}
+                    <app-button-loading
+                      [busy]="submitting()"
+                      [label]="auth.signedIn() ? 'Confirmar agendamento' : 'Entrar para confirmar'"
+                      busyLabel="Confirmando…"
+                    />
                   </button>
                 } @else {
                   <span>✧ Um cuidado de cada vez, no seu ritmo.</span>

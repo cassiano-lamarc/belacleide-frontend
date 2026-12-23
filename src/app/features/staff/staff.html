@@ -18,69 +18,78 @@
     <div class="stack">
       <section class="panel">
         <h2>Equipe do estabelecimento</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Profissional</th>
-                <th>Cargo</th>
-                <th>Acesso</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of staff(); track m.id) {
+        @if (staffLoading()) {
+          <app-skeleton label="Carregando equipe…" variant="rows" [count]="4" />
+        } @else if (staffFailed()) {
+          <p role="alert">Não foi possível carregar a equipe.</p>
+          <button matButton (click)="load()">Tentar novamente</button>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <td>
-                    <strong
-                      >{{ m.name }}
-                      @if (m.founder) {
-                        <small class="founder">Fundador</small>
-                      }</strong
-                    ><span class="muted">{{ m.email ?? 'Sem conta de acesso' }}</span>
-                  </td>
-                  <td>{{ m.jobTitle }}</td>
-                  <td>
-                    <span class="role-badge">{{ accessState(m) }} · {{ role(m.role) }}</span>
-                    <p>
-                      {{ m.performsServices ? 'Realiza atendimentos' : 'Não realiza atendimentos' }}
-                    </p>
-                    @if (tenant.admin()) {
-                      <button matButton class="text-button" (click)="edit(m)">
-                        <mat-icon svgIcon="edit" /> Editar cadastro
-                      </button>
-                      @if (m.performsServices) {
-                        <button
-                          matButton
-                          class="text-button"
-                          [disabled]="saving()"
-                          (click)="configureServices(m)"
-                        >
-                          Associar serviços
-                        </button>
-                      }
-                      @if (!m.userId) {
-                        <button matButton class="text-button" (click)="edit(m, true)">
-                          Adicionar ou editar e-mail
-                        </button>
-                      }
-                    }
-                  </td>
+                  <th>Profissional</th>
+                  <th>Cargo</th>
+                  <th>Acesso</th>
                 </tr>
-              } @empty {
-                <tr>
-                  <td colspan="3">Carregando equipe…</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                @for (m of staff(); track m.id) {
+                  <tr>
+                    <td>
+                      <strong
+                        >{{ m.name }}
+                        @if (m.founder) {
+                          <small class="founder">Fundador</small>
+                        }</strong
+                      ><span class="muted">{{ m.email ?? 'Sem conta de acesso' }}</span>
+                    </td>
+                    <td>{{ m.jobTitle }}</td>
+                    <td>
+                      <span class="role-badge">{{ accessState(m) }} · {{ role(m.role) }}</span>
+                      <p>
+                        {{
+                          m.performsServices ? 'Realiza atendimentos' : 'Não realiza atendimentos'
+                        }}
+                      </p>
+                      @if (tenant.admin()) {
+                        <button matButton class="text-button" (click)="edit(m)">
+                          <mat-icon svgIcon="edit" /> Editar cadastro
+                        </button>
+                        @if (m.performsServices) {
+                          <button
+                            matButton
+                            class="text-button"
+                            [disabled]="saving()"
+                            (click)="configureServices(m)"
+                          >
+                            Associar serviços
+                          </button>
+                        }
+                        @if (!m.userId) {
+                          <button matButton class="text-button" (click)="edit(m, true)">
+                            Adicionar ou editar e-mail
+                          </button>
+                        }
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3">Nenhum funcionário cadastrado.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </section>
       @if (tenant.admin()) {
         @if (editingServices(); as member) {
           <section #servicePanel class="panel service-panel">
             <h2>Serviços de {{ member.name }}</h2>
             @if (servicesLoading()) {
-              <p role="status">Carregando serviços…</p>
+              <app-skeleton label="Carregando serviços…" variant="rows" [count]="4" />
             } @else if (servicesFailed()) {
               <p role="alert">Não foi possível carregar os serviços.</p>
               <button matButton (click)="configureServices(member)">Tentar novamente</button>
@@ -110,7 +119,11 @@
                 [disabled]="saving() || servicesLoading() || servicesFailed() || !services().length"
                 (click)="saveServices()"
               >
-                Salvar serviços do profissional
+                <app-button-loading
+                  [busy]="saving() && savingAction() === 'services'"
+                  label="Salvar serviços do profissional"
+                  busyLabel="Salvando…"
+                />
               </button>
               <button
                 matButton
@@ -134,7 +147,11 @@
             [disabled]="saving() || tenant.performsServices()"
             (click)="addMyself()"
           >
-            Adicionar a mim mesmo
+            <app-button-loading
+              [busy]="saving() && savingAction() === 'myself'"
+              label="Adicionar a mim mesmo"
+              busyLabel="Adicionando…"
+            />
           </button>
         </section>
         <section #employeePanel class="panel">
@@ -198,10 +215,19 @@
               class="button"
               [disabled]="saving() || (!editing() && occupied() >= 10)"
             >
-              Salvar funcionário
+              <app-button-loading
+                [busy]="saving() && savingAction() === 'employee'"
+                label="Salvar funcionário"
+                busyLabel="Salvando…"
+              />
             </button>
             @if (editing()) {
-              <button matButton type="button" class="text-button" (click)="cancelEdit(employeeForm)">
+              <button
+                matButton
+                type="button"
+                class="text-button"
+                (click)="cancelEdit(employeeForm)"
+              >
                 Cancelar edição
               </button>
             }
@@ -209,16 +235,40 @@
         </section>
         <section class="panel">
           <h2>Convites pendentes</h2>
-          @for (i of pending(); track i.id) {
-            <div class="invitation-row">
-              <div>
-                <strong>{{ i.email }}</strong>
-                <p>{{ role(i.role) }} · Válido até {{ i.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+          @if (invitesLoading()) {
+            <app-skeleton label="Carregando convites…" variant="rows" [count]="2" />
+          } @else if (invitesFailed()) {
+            <p role="alert">Não foi possível carregar os convites.</p>
+            <button matButton (click)="load()">Tentar novamente</button>
+          } @else {
+            @for (i of pending(); track i.id) {
+              <div class="invitation-row">
+                <div>
+                  <strong>{{ i.email }}</strong>
+                  <p>
+                    {{ role(i.role) }} · Válido até {{ i.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+                <div class="row">
+                  <button
+                    matButton
+                    class="text-button"
+                    [disabled]="saving()"
+                    (click)="resend(i.id)"
+                  >
+                    <app-button-loading
+                      [busy]="saving() && savingAction() === i.id"
+                      label="Reenviar notificação"
+                      busyLabel="Reenviando…"
+                    /></button
+                  ><button matButton class="text-button" (click)="revoke(i.id)">
+                    Revogar convite
+                  </button>
+                </div>
               </div>
-              <div class="row"><button matButton class="text-button" [disabled]="saving()" (click)="resend(i.id)">Reenviar notificação</button><button matButton class="text-button" (click)="revoke(i.id)">Revogar convite</button></div>
-            </div>
-          } @empty {
-            <p class="muted">Nenhum convite pendente.</p>
+            } @empty {
+              <p class="muted">Nenhum convite pendente.</p>
+            }
           }
         </section>
       }
