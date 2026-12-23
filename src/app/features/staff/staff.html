@@ -59,7 +59,7 @@
                         </button>
                       }
                       @if (!m.userId) {
-                        <button matButton class="text-button" (click)="edit(m)">
+                        <button matButton class="text-button" (click)="edit(m, true)">
                           Adicionar ou editar e-mail
                         </button>
                       }
@@ -137,7 +137,7 @@
             Adicionar a mim mesmo
           </button>
         </section>
-        <section class="panel">
+        <section #employeePanel class="panel">
           <h2>{{ editing() ? 'Editar funcionário' : 'Cadastrar membro' }}</h2>
           <p class="muted">
             Funcionários sem conta podem atender. Admins e recepcionistas acompanham as reservas e
@@ -201,7 +201,7 @@
               Salvar funcionário
             </button>
             @if (editing()) {
-              <button matButton type="button" class="text-button" (click)="editing.set(null)">
+              <button matButton type="button" class="text-button" (click)="cancelEdit(employeeForm)">
                 Cancelar edição
               </button>
             }
@@ -215,7 +215,7 @@
                 <strong>{{ i.email }}</strong>
                 <p>{{ role(i.role) }} · Válido até {{ i.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</p>
               </div>
-              <button matButton class="text-button" (click)="revoke(i.id)">Revogar convite</button>
+              <div class="row"><button matButton class="text-button" [disabled]="saving()" (click)="resend(i.id)">Reenviar notificação</button><button matButton class="text-button" (click)="revoke(i.id)">Revogar convite</button></div>
             </div>
           } @empty {
             <p class="muted">Nenhum convite pendente.</p>

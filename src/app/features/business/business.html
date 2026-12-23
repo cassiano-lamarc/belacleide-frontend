@@ -1,0 +1,68 @@
+<main class="page business-page">
+  <header class="selection-heading">
+    <h1>Escolha o estabelecimento que deseja gerenciar</h1>
+    <a class="button button-outline" routerLink="/estabelecimento" [queryParams]="{ cadastro: 'novo' }">
+      <mat-icon svgIcon="add" /> Cadastrar meu estabelecimento
+    </a>
+  </header>
+  @if (auth.signedIn()) {
+    <section class="selection-section" aria-labelledby="active-title">
+      <h2 id="active-title">Meus estabelecimentos</h2>
+      @for (m of memberships(); track m.establishmentId) {
+        <article class="establishment-card">
+          <div class="card-main">
+            <div class="establishment-icon"><mat-icon svgIcon="group" /></div>
+            <div class="card-info">
+              <h3>{{ m.establishmentName }}</h3>
+              <p>Cargo: {{ m.jobTitle }}</p>
+              <p>Perfil de acesso: {{ role(m.role) }}</p>
+            </div>
+            <span class="status active">Ativo</span>
+          </div>
+          <div class="card-actions">
+            @if (m.role === 'Admin') {
+              <a class="text-button" [routerLink]="['/estabelecimento', m.establishmentId, 'editar']">Editar</a>
+            }
+            <button class="button button-small" [disabled]="opening()" (click)="enter(m.establishmentId)">Entrar no painel <mat-icon svgIcon="chevron_right" /></button>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-card">Você ainda não possui vínculos ativos.</div>
+      }
+    </section>
+    <section class="selection-section" aria-labelledby="received-title">
+      <div class="section-heading">
+        <h2 id="received-title">Convites recebidos</h2>
+        @if (!loading() && !failed()) { <span class="count">{{ invitations().length }}</span> }
+      </div>
+      @if (loading()) {
+        <div class="empty-card" role="status">Carregando convites…</div>
+      } @else if (failed()) {
+        <div class="empty-card" role="alert">Não foi possível carregar os convites. <button class="text-button" (click)="load()">Tentar novamente</button></div>
+      } @else {
+        @for (i of invitations(); track i.id) {
+          <article class="establishment-card invitation">
+            <div class="card-main">
+              <div class="establishment-icon"><mat-icon svgIcon="group" /></div>
+              <div class="card-info">
+                <h3>{{ i.establishmentName }}</h3>
+                <p>Cargo: {{ i.jobTitle }}</p>
+                <p>Perfil de acesso: {{ role(i.role) }}</p>
+              </div>
+              <span class="status pending">Pendente</span>
+            </div>
+            <div class="card-actions">
+              <button class="button button-small reject" [disabled]="!!acting()" (click)="respond(i.id, false)">Recusar</button>
+              <button class="button button-small accept" [disabled]="!!acting()" (click)="respond(i.id, true)"><mat-icon svgIcon="success" /> Aceitar vínculo</button>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-card">Você não possui convites pendentes.</div>
+        }
+      }
+    </section>
+  } @else {
+    <p class="signed-out">Use sua conta Google para cadastrar ou acessar a gestão.</p>
+    <a class="button" routerLink="/login/estabelecimento">Entrar com Google</a>
+  }
+</main>

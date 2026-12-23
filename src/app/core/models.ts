@@ -143,3 +143,12 @@ export interface Notice {
   serviceName: string;
   customerName: string;
 }
+
+export interface ReceivedInvitation {
+  id: string;
+  establishmentId: string;
+  establishmentName: string;
+  jobTitle: string;
+  role: Role;
+  expiresAt: string;
+}

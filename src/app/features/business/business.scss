@@ -1,0 +1,39 @@
+.business-page {
+  width: min(100%, 640px);
+  margin: 0 auto;
+  padding: 44px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 30px;
+}
+.selection-heading { text-align: center; display: grid; justify-items: center; gap: 20px; }
+.selection-heading h1 { margin: 0; max-width: 550px; font-size: clamp(28px, 5vw, 38px); font-weight: 500; letter-spacing: -1.2px; }
+.selection-section { display: grid; gap: 12px; }
+.selection-section h2 { margin: 0; font-size: 19px; font-weight: 650; }
+.section-heading { display: flex; align-items: center; gap: 9px; }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 25px; height: 25px; background: var(--lavender); color: var(--plum); border-radius: 20px; font-size: 13px; font-weight: 650; padding: 0 7px; }
+.empty-card { border: 1px dashed #ded5e2; background: #fff; border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+.establishment-card { border: 1px solid var(--border); background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 3px 12px #30263508; }
+.card-main { display: flex; align-items: flex-start; gap: 14px; }
+.establishment-icon { display: grid; place-items: center; flex: 0 0 48px; height: 48px; background: var(--lavender); border-radius: 12px; color: var(--plum); }
+.card-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.card-info h3 { margin: 1px 0 8px; font-size: 17px; }
+.card-info p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.status { border-radius: 20px; padding: 6px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pending { background: #fff3d7; color: #875b0d; }
+.active { background: #edf6ef; color: var(--green); }
+.card-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; border-top: 1px solid var(--border); margin-top: 18px; padding-top: 15px; }
+.accept { background: var(--green); border-color: var(--green); }
+.accept:hover:not(:disabled) { background: #285b3b; }
+.reject { background: white; border-color: var(--border); color: var(--ink); }
+.reject:hover:not(:disabled) { background: var(--surface); }
+.signed-out { text-align: center; color: var(--muted); margin: 0; }
+mat-icon { width: 20px; height: 20px; }
+@media (max-width: 460px) {
+  .business-page { padding: 28px 16px 44px; gap: 25px; }
+  .establishment-card { padding: 15px; }
+  .card-main { gap: 10px; flex-wrap: wrap; }
+  .establishment-icon { flex-basis: 40px; height: 40px; }
+  .card-actions .button { flex: 1; padding: 10px; }
+}
