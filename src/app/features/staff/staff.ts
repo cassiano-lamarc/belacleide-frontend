@@ -34,6 +34,7 @@ export class StaffPage {
   readonly editingServices = signal<Staff | null>(null);
   readonly selectedServices = signal<string[]>([]);
   private readonly injector = inject(Injector);
+  private readonly employeePanel = viewChild<ElementRef<HTMLElement>>('employeePanel');
   private readonly servicePanel = viewChild<ElementRef<HTMLElement>>('servicePanel');
   readonly servicesFailed = signal(false);
   readonly eligible = computed(() =>
@@ -133,7 +134,7 @@ export class StaffPage {
       .invite(this.tenant.id(), this.form)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.form = {
             email: '',
             role: 'Provider',
@@ -142,7 +143,7 @@ export class StaffPage {
             performsServices: true,
           };
           this.feedback.done(
-            'Convite enviado por e-mail. O acesso será vinculado após a confirmação pela conta convidada.',
+            result.notificationSent ? 'Convite disponível na aplicação e notificação enviada.' : 'Convite disponível na aplicação. Não foi possível enviar a notificação por e-mail.',
           );
           this.load();
         },
@@ -210,7 +211,7 @@ export class StaffPage {
             employeePerforms: this.employee.performsServices,
           });
           this.feedback.done(
-            'Funcionário salvo. Se informado, o e-mail receberá o convite para acesso.',
+            'Funcionário salvo. Se informado, o convite estará disponível na aplicação para a conta convidada.',
           );
           this.load();
         },
@@ -231,7 +232,7 @@ export class StaffPage {
         },
       });
   }
-  edit(member: Staff) {
+  edit(member: Staff, focusEmail = false) {
     this.editing.set(member);
     this.employee = {
       name: member.name,
@@ -240,6 +241,26 @@ export class StaffPage {
       jobTitle: member.jobTitle,
       performsServices: !!member.performsServices,
     };
+    afterNextRender(() => {
+      const panel = this.employeePanel()?.nativeElement;
+      panel?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      panel?.querySelector<HTMLInputElement>(focusEmail ? '[name="employeeEmail"]' : '[name="employeeName"]')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+  cancelEdit(form: NgForm) {
+    this.editing.set(null);
+    this.employee = { name: '', jobTitle: '', performsServices: true, email: '', role: 'Provider' };
+    form.resetForm({ employeeName: '', employeeJob: '', employeeEmail: '', employeeRole: 'Provider', employeePerforms: true });
+  }
+  resend(id: string) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api.notify(this.tenant.id(), id).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (result) => result.notificationSent
+        ? this.feedback.done('Notificação enviada.')
+        : this.feedback.fail('Não foi possível enviar a notificação. O convite continua disponível na aplicação.'),
+      error: () => {},
+    });
   }
   link(member: Staff) {
     this.form = {
