@@ -1,3 +1,5 @@
+import { DetailsAction } from './appointment-details';
+import { Avatar } from '../../shared/ui/photos';
 import { customerPhonePattern, CustomerPhoneInput } from '../../core/customer-phone';
 import { customerNamePattern, validCustomerName } from '../../core/customer-name';
 import { CurrencyPipe } from '@angular/common';
@@ -39,6 +41,8 @@ export interface BookingDialogData {
 @Component({
   selector: 'app-panel-booking',
   imports: [
+    DetailsAction,
+    Avatar,
     CustomerPhoneInput,
     ...MATERIAL,
     MatDialogModule,
@@ -306,12 +310,15 @@ export class PanelBookingDialog {
         },
       });
   }
+  updated() {
+    this.ref.close(true);
+  }
   cancel() {
     if (!this.data.canCancel || !this.data.appointment || !this.reason.trim() || this.saving())
       return;
     this.saving.set(true);
     this.api
-      .cancel(this.data.appointment.id, this.reason)
+      .cancel(this.data.appointment.id, this.reason.trim(), this.data.tenant)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.saving.set(false)),

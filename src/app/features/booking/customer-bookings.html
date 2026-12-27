@@ -22,7 +22,15 @@
           <h3>{{ a.serviceName }}</h3>
           <p>
             {{ a.professionalName }} · {{ a.startsAt | zonedDate: a.timeZone }} ·
-            {{ a.status === 'Cancelled' ? 'Cancelado' : history() ? 'Encerrado' : 'Confirmado' }}
+            {{
+              a.status === 'Cancelled'
+                ? 'Cancelado'
+                : a.status === 'Completed'
+                  ? 'Concluído'
+                  : history()
+                    ? 'Encerrado'
+                    : 'Confirmado'
+            }}
           </p>
           @if (!history() && a.status === 'Confirmed') {
             <button matButton class="text-button" [disabled]="saving()" (click)="open(a, false)">

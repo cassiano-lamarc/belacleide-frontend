@@ -1,3 +1,4 @@
+import { Avatar } from '../../shared/ui/photos';
 import { DetailsAction } from './appointment-details';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -14,7 +15,15 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 import { CalendarService } from './calendar.service';
 @Component({
   selector: 'app-calendar',
-  imports: [DetailsAction, ...MATERIAL, FormsModule, ZonedDatePipe, RouterLink, WorkspaceNav],
+  imports: [
+    Avatar,
+    DetailsAction,
+    ...MATERIAL,
+    FormsModule,
+    ZonedDatePipe,
+    RouterLink,
+    WorkspaceNav,
+  ],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
 })
@@ -83,7 +92,10 @@ export class Calendar {
   canCancel(a: Appointment) {
     return (
       a.status === 'Confirmed' &&
-      (a.customerId === this.auth.identity()?.user.id || (this.team && !this.tenant.provider()))
+      (a.customerId === this.auth.identity()?.user.id ||
+        (this.team &&
+          (!this.tenant.provider() ||
+            (!!a.membershipId && a.membershipId === this.tenant.membership()?.id))))
     );
   }
   openCancel(a: Appointment) {
@@ -94,7 +106,7 @@ export class Calendar {
     if (!this.reason().trim() || this.saving()) return;
     this.saving.set(true);
     this.api
-      .cancel(this.cancelling()!.id, this.reason())
+      .cancel(this.cancelling()!.id, this.reason(), this.team ? this.tenant.id() : undefined)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {

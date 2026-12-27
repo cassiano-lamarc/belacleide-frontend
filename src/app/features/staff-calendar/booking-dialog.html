@@ -201,7 +201,14 @@
     <dl class="detail-list">
       <div>
         <dt>Cliente</dt>
-        <dd>{{ a.customerName }}</dd>
+        <dd>
+          <app-avatar [tenant]="data.tenant" [id]="a.profileImageId" />{{ a.customerName
+          }}<app-details-action
+            [tenant]="data.tenant"
+            [appointmentId]="a.id"
+            (changed)="updated()"
+          />
+        </dd>
       </div>
       <div>
         <dt>Serviço</dt>
@@ -225,7 +232,15 @@
       </div>
       <div>
         <dt>Situação</dt>
-        <dd>{{ a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado' }}</dd>
+        <dd>
+          {{
+            a.status === 'Completed'
+              ? 'Concluído'
+              : a.status === 'Confirmed'
+                ? 'Confirmado'
+                : 'Cancelado'
+          }}
+        </dd>
       </div>
     </dl>
     @if (a.status === 'Confirmed' && data.canManage && !cancelling()) {
@@ -236,15 +251,14 @@
     }
     @if (cancelling()) {
       <mat-form-field appearance="outline"
-        ><mat-label>Motivo do cancelamento</mat-label
-        ><textarea matInput [(ngModel)]="reason" maxlength="2000" required></textarea>
+        ><mat-label>Justificativa do cancelamento</mat-label
+        ><textarea matInput [(ngModel)]="reason" maxlength="500" required></textarea
+        ><mat-hint>{{ reason.length }}/500</mat-hint>
       </mat-form-field>
       <button matButton="filled" [disabled]="!reason.trim() || saving()" (click)="cancel()">
-        Confirmar cancelamento
+        {{ saving() ? 'Cancelando…' : 'Confirmar cancelamento' }}
       </button>
-      <button matButton [disabled]="saving()" (click)="cancelling.set(false)">
-        Manter reserva
-      </button>
+      <button matButton [disabled]="saving()" (click)="cancelling.set(false)">Voltar</button>
     }
   }
 </mat-dialog-content>

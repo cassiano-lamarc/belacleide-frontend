@@ -1,4 +1,5 @@
 export interface Establishment {
+  coverImageId?: string | null;
   id: string;
   name: string;
   cnpj?: string | null;
@@ -94,7 +95,8 @@ export interface Appointment {
   startsAt: string;
   endsAt: string;
   durationMinutes: number;
-  status: 'Confirmed' | 'Cancelled';
+  status: 'Confirmed' | 'Cancelled' | 'Completed';
+  profileImageId?: string | null;
   cancellationReason?: string;
   cancelledAt?: string;
   serviceName: string;
@@ -134,6 +136,7 @@ export interface Block {
   endMinute: number;
 }
 export interface Notice {
+  status?: string;
   timeZone: string;
   id: string;
   appointmentId: string;

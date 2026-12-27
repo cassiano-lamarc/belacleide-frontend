@@ -1,3 +1,5 @@
+import { environment } from '../../../environments/environment';
+import { Gallery } from '../../shared/ui/photos';
 import { DayPicker } from '../../shared/ui/day-picker';
 import { DiscoveryMap } from './discovery-map';
 import { isPlatformBrowser } from '@angular/common';
@@ -42,6 +44,7 @@ interface BookingDraft {
   selector: 'app-booking',
   providers: [{ provide: MatPaginatorIntl, useClass: PortuguesePaginator }],
   imports: [
+    Gallery,
     DayPicker,
     DiscoveryMap,
     MatPaginatorModule,
@@ -63,6 +66,7 @@ export class Booking implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);
+  readonly apiUrl = environment.apiUrl;
   readonly linkToken = signal('');
   readonly week = signal<AvailabilityWeek | null>(null);
   private readonly feedback = inject(FeedbackService);

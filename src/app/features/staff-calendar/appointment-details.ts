@@ -1,7 +1,13 @@
+import { Avatar } from '../../shared/ui/photos';
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogRef,
+  MatDialog,
+  MatDialogModule,
+} from '@angular/material/dialog';
 import { MATERIAL } from '../../shared/ui/material';
 import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 import { AppointmentDetails, CalendarService } from './calendar.service';
@@ -17,7 +23,7 @@ export function contactNumber(phone: string): string | null {
 
 @Component({
   selector: 'app-appointment-details',
-  imports: [...MATERIAL, MatDialogModule, CurrencyPipe, ZonedDatePipe],
+  imports: [Avatar, ...MATERIAL, MatDialogModule, CurrencyPipe, ZonedDatePipe],
   templateUrl: './appointment-details.html',
   styles: [
     `
@@ -69,6 +75,34 @@ export function contactNumber(phone: string): string | null {
   ],
 })
 export class AppointmentDetailsDialog {
+  readonly tenant = inject(MAT_DIALOG_DATA).tenant;
+  private ref = inject(MatDialogRef);
+  private api = inject(CalendarService);
+  cancelling = signal(false);
+  reason = signal('');
+  saving = signal(false);
+  error = signal('');
+  ended(end: string) {
+    return Date.parse(end) <= Date.now();
+  }
+  submit(complete = false) {
+    const row = this.details(),
+      reason = this.reason().trim();
+    if (!row || this.saving() || (!complete && (!reason || reason.length > 500))) return;
+    this.ref.disableClose = true;
+    this.saving.set(true);
+    (complete
+      ? this.api.complete(row.id, this.tenant)
+      : this.api.cancel(row.id, reason, this.tenant)
+    ).subscribe({
+      next: () => this.ref.close(true),
+      error: () => {
+        this.ref.disableClose = false;
+        this.saving.set(false);
+        this.error.set('Não foi possível atualizar. Confira a situação da reserva.');
+      },
+    });
+  }
   readonly destination = contactNumber;
   readonly details = signal<AppointmentDetails | null>(null);
   readonly failed = signal(false);
@@ -100,16 +134,22 @@ export class AppointmentDetailsDialog {
 })
 export class DetailsAction {
   readonly tenant = input.required<string>();
+  readonly changed = output<void>();
   readonly appointmentId = input.required<string>();
   private readonly dialog = inject(MatDialog);
   open() {
-    this.dialog.open(AppointmentDetailsDialog, {
-      data: { tenant: this.tenant(), id: this.appointmentId() },
-      width: '520px',
-      maxWidth: '100vw',
-      maxHeight: '100dvh',
-      ariaLabel: 'Detalhes do agendamento',
-      restoreFocus: true,
-    });
+    this.dialog
+      .open(AppointmentDetailsDialog, {
+        data: { tenant: this.tenant(), id: this.appointmentId() },
+        width: '520px',
+        maxWidth: '100vw',
+        maxHeight: '100dvh',
+        ariaLabel: 'Detalhes do agendamento',
+        restoreFocus: true,
+      })
+      .afterClosed()
+      .subscribe((changed) => {
+        if (changed) this.changed.emit();
+      });
   }
 }

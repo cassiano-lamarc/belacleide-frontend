@@ -1,6 +1,12 @@
 <header>
   <h2 mat-dialog-title>Detalhes do agendamento</h2>
-  <button matIconButton mat-dialog-close aria-label="Fechar detalhes" matTooltip="Fechar">
+  <button
+    [disabled]="saving()"
+    matIconButton
+    mat-dialog-close
+    aria-label="Fechar detalhes"
+    matTooltip="Fechar"
+  >
     <mat-icon svgIcon="close" />
   </button>
 </header>
@@ -10,7 +16,13 @@
   } @else if (details(); as a) {
     <dl>
       <dt>Cliente</dt>
-      <dd>{{ a.customerName || 'Cliente sem nome cadastrado' }}</dd>
+      <dd>
+        <app-avatar style="--avatar: 48px" [tenant]="tenant" [id]="a.profileImageId" />{{
+          a.customerName || 'Cliente sem nome cadastrado'
+        }}
+      </dd>
+      <dt>Agendamentos realizados neste estabelecimento</dt>
+      <dd>{{ a.completedAppointmentsCount ?? 0 }}</dd>
       <dt>E-mail</dt>
       <dd>{{ a.customerEmail || 'Não informado' }}</dd>
       <dt>Telefone</dt>
@@ -69,7 +81,15 @@
         }}
       </dd>
       <dt>Status</dt>
-      <dd>{{ a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado' }}</dd>
+      <dd>
+        {{
+          a.status === 'Completed'
+            ? 'Concluído'
+            : a.status === 'Confirmed'
+              ? 'Confirmado'
+              : 'Cancelado'
+        }}
+      </dd>
       @if (a.status === 'Cancelled') {
         <dt>Cancelamento</dt>
         <dd>{{ a.cancelledAt ? (a.cancelledAt | zonedDate: a.timeZone) : 'Não informado' }}</dd>
@@ -81,6 +101,40 @@
       <dt>Identificador</dt>
       <dd>{{ a.id }}</dd>
     </dl>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (a.status === 'Confirmed') {
+      @if (cancelling()) {
+        <h3>Cancelar agendamento</h3>
+        <p>{{ a.customerName }} · {{ a.serviceName }} · {{ a.startsAt | zonedDate: a.timeZone }}</p>
+        <mat-form-field style="width: 100%">
+          <mat-label>Justificativa do cancelamento</mat-label>
+          <textarea
+            matInput
+            required
+            maxlength="500"
+            #why
+            [value]="reason()"
+            (input)="reason.set(why.value)"
+          ></textarea>
+          <mat-hint>{{ reason().length }}/500</mat-hint>
+        </mat-form-field>
+        <button matButton [disabled]="saving()" (click)="cancelling.set(false)">Voltar</button>
+        <button matButton="filled" [disabled]="saving() || !reason().trim()" (click)="submit()">
+          {{ saving() ? 'Cancelando…' : 'Confirmar cancelamento' }}
+        </button>
+      } @else {
+        @if (ended(a.endsAt)) {
+          <button matButton="filled" [disabled]="saving()" (click)="submit(true)">
+            {{ saving() ? 'Salvando…' : 'Concluir atendimento' }}
+          </button>
+        }
+        <button matButton [disabled]="saving()" (click)="cancelling.set(true)">
+          Cancelar agendamento
+        </button>
+      }
+    }
   } @else {
     <p role="status">Carregando detalhes…</p>
   }

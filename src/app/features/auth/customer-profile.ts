@@ -1,3 +1,4 @@
+import { PhotoEditor } from '../../shared/ui/photos';
 import { customerPhonePattern, CustomerPhoneInput, displayPhone } from '../../core/customer-phone';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,7 +12,7 @@ import { MATERIAL } from '../../shared/ui/material';
 
 @Component({
   selector: 'app-customer-profile',
-  imports: [CustomerPhoneInput, FormsModule, ...MATERIAL],
+  imports: [PhotoEditor, CustomerPhoneInput, FormsModule, ...MATERIAL],
   styles: [
     `
       .profile {
@@ -74,6 +75,9 @@ import { MATERIAL } from '../../shared/ui/material';
         {{ saving() ? 'Salvando…' : auth.needsName() ? 'Confirmar dados' : 'Salvar alterações' }}
       </button>
     </form>
+    @if (!auth.needsName()) {
+      <section class="panel profile"><app-photo-editor /></section>
+    }
   </section>`,
 })
 export class CustomerProfile {

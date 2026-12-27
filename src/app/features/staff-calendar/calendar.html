@@ -45,7 +45,11 @@
             type="date"
             [ngModel]="date()"
             (ngModelChange)="date.set($event); page.set(1)"
-          /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+          />
+          @if (team) {
+            <mat-hint>{{ reason().length }}/500</mat-hint>
+          }
+          <mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
         >
         <div class="calendar-stat">
           <strong>{{ confirmed() }}</strong><span>reservas confirmadas nesta página</span>
@@ -61,7 +65,9 @@
         @for (n of notices(); track n.id) {
           <div class="notice row spread">
             <div>
-              <strong>{{ n.customerName }}</strong>
+              <strong
+                >{{ n.status === 'Cancelled' ? 'Cancelado · ' : '' }}{{ n.customerName }}</strong
+              >
               <p>{{ n.serviceName }} · {{ n.startsAt | zonedDate: n.timeZone }}</p>
             </div>
             <button matButton class="text-button" [disabled]="n.read" (click)="markRead(n)">
@@ -91,7 +97,12 @@
               </div>
               <div class="appointment-info">
                 <h3>{{ a.serviceName }}</h3>
-                <p>{{ team ? a.customerName : a.establishmentName }}</p>
+                <p>
+                  @if (team) {
+                    <app-avatar [id]="a.profileImageId" [tenant]="tenant.id()" />
+                  }
+                  {{ team ? a.customerName : a.establishmentName }}
+                </p>
                 <small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small>
                 @if (a.status === 'Cancelled') {
                   <p class="cancel-reason">Motivo: {{ a.cancellationReason }}</p>
@@ -99,10 +110,18 @@
               </div>
               <div class="appointment-actions">
                 @if (team) {
-                  <app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+                  <app-details-action
+                    (changed)="load()"
+                    [tenant]="tenant.id()"
+                    [appointmentId]="a.id"
+                  />
                 }
                 <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
-                  a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
+                  a.status === 'Completed'
+                    ? 'Concluído'
+                    : a.status === 'Confirmed'
+                      ? 'Confirmado'
+                      : 'Cancelado'
                 }}</span>
                 @if (canCancel(a)) {
                   <button matButton class="text-button" (click)="openCancel(a)">
@@ -153,15 +172,20 @@
   <div class="modal-backdrop">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
       <h2 id="cancel-title">Cancelar este cuidado?</h2>
-      <p class="muted">{{ cancelling()?.serviceName }} com {{ cancelling()?.professionalName }}.</p>
+      <p class="muted">
+        @if (team && cancelling(); as row) {
+          {{ row.customerName }} · {{ row.startsAt | zonedDate: row.timeZone }} ·
+        }
+        {{ cancelling()?.serviceName }} com {{ cancelling()?.professionalName }}.
+      </p>
       <mat-form-field appearance="outline" subscriptSizing="dynamic"
-        ><mat-label>Conte o motivo</mat-label
+        ><mat-label>{{ team ? 'Justificativa do cancelamento' : 'Conte o motivo' }}</mat-label
         ><textarea
           matInput
           [ngModel]="reason()"
           (ngModelChange)="reason.set($event)"
           required
-          maxlength="2000"
+          [maxlength]="team ? 500 : 2000"
           placeholder="Por que você precisa cancelar?"
         ></textarea
         ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
@@ -180,7 +204,7 @@
           [disabled]="saving()"
           (click)="cancelling.set(null)"
         >
-          Manter reserva
+          {{ team ? 'Voltar' : 'Manter reserva' }}
         </button>
       </div>
     </section>

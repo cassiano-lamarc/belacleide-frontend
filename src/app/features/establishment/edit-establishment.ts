@@ -1,3 +1,4 @@
+import { PhotoEditor } from '../../shared/ui/photos';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,15 @@ import { typeOptions } from './types';
 
 @Component({
   selector: 'app-edit-establishment',
-  imports: [...MATERIAL, FormsModule, RouterLink, CnpjValidator, AddressField, SearchSelect],
+  imports: [
+    PhotoEditor,
+    ...MATERIAL,
+    FormsModule,
+    RouterLink,
+    CnpjValidator,
+    AddressField,
+    SearchSelect,
+  ],
   styleUrl: './establishment.scss',
   templateUrl: './edit-establishment.html',
 })

@@ -34,7 +34,11 @@
           {{ next.startsAt | zonedDate: snapshot()!.timeZone : 'time' }} · {{ next.customerName }}
         </h2>
         <p>{{ next.serviceName }}</p>
-        <app-details-action [tenant]="tenant.id()" [appointmentId]="next.id" />
+        <app-details-action
+          (changed)="refresh()"
+          [tenant]="tenant.id()"
+          [appointmentId]="next.id"
+        />
       } @else if (loading()) {
         <p>Consultando os próximos atendimentos…</p>
       } @else if (!failed()) {
@@ -53,10 +57,14 @@
       @for (notice of notices(); track notice.id) {
         <div class="row spread notice-row">
           <div>
-            <strong>{{ notice.customerName }}</strong>
+            <strong
+              >{{ notice.status === 'Cancelled' ? 'Cancelado · ' : ''
+              }}{{ notice.customerName }}</strong
+            >
             <p>{{ notice.serviceName }} · {{ notice.startsAt | zonedDate: notice.timeZone }}</p>
           </div>
           <app-details-action
+            (changed)="refresh()"
             [tenant]="tenant.id()"
             [appointmentId]="notice.appointmentId"
           /><button matButton [disabled]="notice.read" (click)="markRead(notice)">
@@ -148,25 +156,38 @@
                                 appointment.serviceName +
                                 ', ' +
                                 minuteLabel(minute) +
-                                ', confirmado'
+                                (appointment.status === 'Completed'
+                                  ? ', concluído'
+                                  : ', confirmado')
                               "
                             >
                               @if (isFirstBlock(appointment, minute)) {
-                                <strong>{{ appointment.customerName }}</strong><span>{{
-                                  appointment.serviceName
-                                }}</span
+                                <strong
+                                  ><app-avatar
+                                    [id]="appointment.profileImageId"
+                                    [tenant]="tenant.id()"
+                                  />{{ appointment.customerName }}</strong
+                                ><span>{{ appointment.serviceName }}</span
                                 ><small
                                   >{{
                                     appointment.startsAt | zonedDate: snapshot()!.timeZone : 'time'
                                   }}
-                                  · Confirmado</small
+                                  ·
+                                  {{
+                                    appointment.status === 'Completed' ? 'Concluído' : 'Confirmado'
+                                  }}</small
                                 >
                               } @else {
-                                <span class="continued">Em atendimento</span>
+                                <span class="continued">{{
+                                  appointment.status === 'Completed'
+                                    ? 'Concluído'
+                                    : 'Em atendimento'
+                                }}</span>
                               }
                             </button>
                             @if (isFirstBlock(appointment, minute)) {
                               <app-details-action
+                                (changed)="refresh()"
                                 [tenant]="tenant.id()"
                                 [appointmentId]="appointment.id"
                               />
@@ -205,7 +226,11 @@
               <button matButton (click)="open(a)">
                 {{ a.startsAt | zonedDate: a.timeZone : 'time' }} · {{ a.customerName }} ·
                 {{ a.serviceName }} · Cancelado</button
-              ><app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+              ><app-details-action
+                (changed)="refresh()"
+                [tenant]="tenant.id()"
+                [appointmentId]="a.id"
+              />
             </div>
           }
         </details>
@@ -218,14 +243,25 @@
                 a.startsAt | zonedDate: a.timeZone : 'time'
               }}</strong>
               <span
-                ><strong>{{ a.customerName }}</strong
+                ><strong
+                  ><app-avatar [id]="a.profileImageId" [tenant]="tenant.id()" />{{
+                    a.customerName
+                  }}</strong
                 ><span>{{ a.serviceName }}</span
                 ><small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small></span
               >
               <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
-                a.status === 'Confirmed' ? 'Confirmado' : 'Cancelado'
+                a.status === 'Completed'
+                  ? 'Concluído'
+                  : a.status === 'Confirmed'
+                    ? 'Confirmado'
+                    : 'Cancelado'
               }}</span></button
-            ><app-details-action [tenant]="tenant.id()" [appointmentId]="a.id" />
+            ><app-details-action
+              (changed)="refresh()"
+              [tenant]="tenant.id()"
+              [appointmentId]="a.id"
+            />
           </div>
         } @empty {
           <p class="empty">Nenhum atendimento nesta data para os filtros selecionados.</p>

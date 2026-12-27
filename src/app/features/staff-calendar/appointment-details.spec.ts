@@ -87,3 +87,37 @@ it.each([
 ])('normalizes %s for contact only', (phone, expected) =>
   expect(contactNumber(phone!)).toBe(expected),
 );
+
+it('requires a reason and submits the trimmed reason only once', async () => {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  registerIcons(TestBed.inject(MatIconRegistry), TestBed.inject(DomSanitizer));
+  const fixture = TestBed.createComponent(DetailsAction);
+  fixture.componentRef.setInput('tenant', 'salon');
+  fixture.componentRef.setInput('appointmentId', 'booking');
+  const http = TestBed.inject(HttpTestingController);
+  fixture.componentInstance.open();
+  http.expectOne(environment.apiUrl + '/appointments/booking/details?establishmentId=salon').flush({
+    id: 'booking',
+    startsAt: '2030-01-01T09:00:00Z',
+    endsAt: '2030-01-01T10:00:00Z',
+    timeZone: 'UTC',
+    status: 'Confirmed',
+    customerName: 'Ana',
+    completedAppointmentsCount: 7,
+  });
+  const ref = TestBed.inject(MatDialog).openDialogs[0];
+  const dialog = ref.componentInstance;
+  dialog.cancelling.set(true);
+  dialog.reason.set('   ');
+  dialog.submit();
+  const path = environment.apiUrl + '/appointments/booking/cancel';
+  http.expectNone(path);
+  dialog.reason.set('  Ausência  ');
+  dialog.submit();
+  dialog.submit();
+  const req = http.expectOne(path);
+  expect(req.request.body).toEqual({ reason: 'Ausência', establishmentId: 'salon' });
+  req.flush({});
+  await fixture.whenStable();
+  http.verify();
+});

@@ -1,3 +1,4 @@
+import { Avatar } from '../../shared/ui/photos';
 import { DetailsAction } from './appointment-details';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import { BookingDialogData, PanelBookingDialog } from './booking-dialog';
 @Component({
   selector: 'app-management-calendar',
   imports: [
+    Avatar,
     DetailsAction,
     ...MATERIAL,
     DayPicker,
@@ -76,7 +78,7 @@ export class ManagementCalendar {
   readonly minutes = computed(() => {
     const day = this.selectedDate()?.getDay();
     const periods = (this.snapshot()?.periods ?? []).filter((p) => p.dayOfWeek === day);
-    const booked = (this.snapshot()?.appointments ?? []).filter((a) => a.status === 'Confirmed');
+    const booked = (this.snapshot()?.appointments ?? []).filter((a) => a.status !== 'Cancelled');
     const zone = this.snapshot()?.timeZone ?? 'America/Sao_Paulo';
     const starts = [
       ...periods.map((p) => p.startMinute),
@@ -187,7 +189,7 @@ export class ManagementCalendar {
     return this.snapshot()?.appointments.find(
       (a) =>
         a.membershipId === professional.id &&
-        a.status === 'Confirmed' &&
+        a.status !== 'Cancelled' &&
         toMinute(clock(a.startsAt, zone)) < minute + 20 &&
         toMinute(clock(a.startsAt, zone)) + a.durationMinutes > minute,
     );
@@ -219,7 +221,7 @@ export class ManagementCalendar {
       canCancel:
         !!appointment &&
         appointment.status === 'Confirmed' &&
-        (this.canManage() || appointment.customerId === this.tenant.auth.identity()?.user.id),
+        (this.canManage() || appointment.membershipId === this.tenant.membership()?.id),
       appointment,
       membershipId: professional?.id,
       startLabel: minute == null ? undefined : minuteLabel(minute),

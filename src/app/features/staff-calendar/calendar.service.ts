@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiService } from '../../core/http/api.service';
 import { Appointment, Customer, Notice, PanelDay } from '../../core/models';
 export interface AppointmentDetails extends Appointment {
+  completedAppointmentsCount?: number;
   customerPhone: string | null;
   customerEmail: string | null;
   createdAt: string | null;
@@ -69,8 +70,17 @@ export class CalendarService {
       '/appointments?page=' + page + (tenant ? '&establishmentId=' + tenant + '&date=' + date : ''),
     );
   }
-  cancel(id: string, reason: string) {
-    return this.api.post<Appointment>('/appointments/' + id + '/cancel', { reason });
+  complete(id: string, tenant: string) {
+    return this.api.post<Appointment>(
+      '/appointments/' + id + '/complete?establishmentId=' + tenant,
+      {},
+    );
+  }
+  cancel(id: string, reason: string, establishmentId?: string) {
+    return this.api.post<Appointment>('/appointments/' + id + '/cancel', {
+      reason,
+      establishmentId,
+    });
   }
   notifications(tenant: string) {
     return this.api.get<Notice[]>('/establishments/' + tenant + '/notifications');
