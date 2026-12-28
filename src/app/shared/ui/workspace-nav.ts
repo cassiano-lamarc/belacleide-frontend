@@ -54,6 +54,7 @@ export class WorkspaceNav {
         next: (result) => {
           this.generated.set({ tenant, url: result.url });
           this.generating.set(false);
+          if (this.url()) void this.copyLink();
         },
         error: () => this.generating.set(false),
       });

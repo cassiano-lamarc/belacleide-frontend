@@ -244,9 +244,11 @@
                         ><small>{{ s.category }}</small
                         ><strong>{{ s.name }}</strong
                         ><span
-                          >◷ {{ s.durationMinutes }} min de cuidado ·
-                          {{ s.price ?? 0 | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</span
-                        ></span
+                          >◷ {{ s.durationMinutes }} min de cuidado
+                          @if (s.price) {
+                            · {{ s.price | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                          }
+                        </span></span
                       ><span class="service-plus">+</span>
                     </button>
                   } @empty {
@@ -412,16 +414,16 @@
                   <dt>Horário</dt>
                   <dd>{{ time() || 'A escolher' }}</dd>
                 </div>
-                @if (service()) {
-                  <div>
-                    <dt>Valor</dt>
-                    <dd>
-                      {{ service()?.price ?? 0 | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-                    </dd>
-                  </div>
+                @if (service(); as selected) {
+                  @if (selected.price) {
+                    <div>
+                      <dt>Valor</dt>
+                      <dd>{{ selected.price | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+                    </div>
+                  }
                   <div>
                     <dt>Duração</dt>
-                    <dd>{{ service()?.durationMinutes }} minutos</dd>
+                    <dd>{{ selected.durationMinutes }} minutos</dd>
                   </div>
                 }
               </dl>

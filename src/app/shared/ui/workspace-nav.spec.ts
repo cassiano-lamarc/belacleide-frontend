@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { onTestFinished, vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -38,11 +39,22 @@ describe('Workspace navigation', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Gerar link para cliente');
     const http = TestBed.inject(HttpTestingController);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
+    onTestFinished(() => void vi.unstubAllGlobals());
     c.generateLink();
+    expect(writeText).not.toHaveBeenCalled();
     http
       .expectOne(environment.apiUrl + '/establishments/first/booking-link')
       .flush({ url: 'https://bela.example/agendar/first-token' });
     expect(c.url()).toBe('https://bela.example/agendar/first-token');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(c.url());
+    fixture.detectChanges();
+    const copyButton = fixture.nativeElement.querySelector('.link-actions button.button-outline');
+    expect(copyButton.textContent).toContain('Copiar link');
+    copyButton.click();
+    expect(writeText).toHaveBeenCalledTimes(2);
+    expect(writeText).toHaveBeenLastCalledWith(c.url());
     c.generateLink();
     http
       .expectOne(environment.apiUrl + '/establishments/first/booking-link')

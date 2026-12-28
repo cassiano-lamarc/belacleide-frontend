@@ -15,7 +15,7 @@ import { LoadingService } from '../../core/http/loading.service';
 import { BookingService } from './booking.service';
 describe('Booking flow', () => {
   afterEach(() => sessionStorage.removeItem('bc-booking-draft'));
-  it('renders every service card with its category, name, duration and Brazilian currency', () => {
+  it('renders every service card with its category, name, duration and optional price', () => {
     const { c, api, fixture } = setup();
     const catalog: [string, string, number][] = [
       ['Cabelo', 'Coloração', 120],
@@ -62,7 +62,7 @@ describe('Booking flow', () => {
       expect(card.querySelector('small')?.textContent?.trim()).toBe(rows[i].category);
       expect(card.querySelector('strong')?.textContent?.trim()).toBe(rows[i].name);
       expect(card.textContent).toContain(rows[i].durationMinutes + ' min');
-      expect(card.textContent?.replace(/\s+/g, ' ')).toContain('R$ 0,00');
+      expect(card.textContent).not.toContain('R$');
       expect(card.querySelector('.service-icon')?.textContent?.trim()).toBeTruthy();
     });
 
@@ -86,6 +86,13 @@ describe('Booking flow', () => {
     expect(
       fixture.nativeElement.querySelector('.booking-summary').textContent.replace(/\s+/g, ' '),
     ).toContain('R$ 49,90');
+
+    c.service.set(rows[0]);
+    fixture.detectChanges();
+    const summary = fixture.nativeElement.querySelector('.booking-summary');
+    expect(summary.textContent).not.toContain('Valor');
+    expect(summary.textContent).not.toContain('R$');
+    expect(summary.textContent).toContain(rows[0].durationMinutes + ' minutos');
   });
   it('keeps the public search open without automatically choosing a result', () => {
     const { c, api } = setup();
