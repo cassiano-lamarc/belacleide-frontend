@@ -1,5 +1,7 @@
 import { environment } from '../../../environments/environment';
 import { Gallery } from '../../shared/ui/photos';
+import { Spinner, Skeleton, ButtonLoading } from '../../shared/ui/loading';
+import { LoadingService } from '../../core/http/loading.service';
 import { DayPicker } from '../../shared/ui/day-picker';
 import { DiscoveryMap } from './discovery-map';
 import { isPlatformBrowser } from '@angular/common';
@@ -11,7 +13,18 @@ import { MatPaginatorModule, MatPaginatorIntl } from '@angular/material/paginato
 import { PortuguesePaginator } from '../../shared/ui/portuguese-paginator';
 import { MATERIAL } from '../../shared/ui/material';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -45,6 +58,9 @@ interface BookingDraft {
   providers: [{ provide: MatPaginatorIntl, useClass: PortuguesePaginator }],
   imports: [
     Gallery,
+    Spinner,
+    Skeleton,
+    ButtonLoading,
     DayPicker,
     DiscoveryMap,
     MatPaginatorModule,
@@ -69,6 +85,7 @@ export class Booking implements OnInit {
   readonly apiUrl = environment.apiUrl;
   readonly linkToken = signal('');
   readonly week = signal<AvailabilityWeek | null>(null);
+  private readonly progress = inject(LoadingService);
   private readonly feedback = inject(FeedbackService);
   selectTab(index: number) {
     const mine = index === 1;
@@ -202,6 +219,7 @@ export class Booking implements OnInit {
   readonly establishments = signal<Establishment[]>([]);
   readonly establishment = signal<Establishment | null>(null);
   readonly services = signal<Service[]>([]);
+  readonly servicesFailed = signal(false);
   readonly professionals = signal<Professional[]>([]);
   readonly service = signal<Service | null>(null);
   readonly professional = signal<Professional | null>(null);
@@ -238,6 +256,24 @@ export class Booking implements OnInit {
   readonly date = signal(localDate());
   readonly time = signal('');
   readonly step = signal(0);
+  private readonly bookingMain = viewChild<ElementRef<HTMLElement>>('bookingMain');
+  private readonly injector = inject(Injector);
+
+  goToStep(next: number) {
+    this.step.set(next);
+    if (!this.browser) return;
+    afterNextRender(
+      () => {
+        if (this.step() !== next || this.showMyBookings() || this.completed()) return;
+        const panel = this.bookingMain()?.nativeElement;
+        if (!panel) return;
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        panel.scrollIntoView?.({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
+        panel.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
   readonly loading = signal(false);
   readonly submitting = signal(false);
   readonly completed = signal(false);
@@ -431,9 +467,10 @@ export class Booking implements OnInit {
     this.service.set(null);
     this.professional.set(null);
     this.services.set([]);
+    this.servicesFailed.set(false);
     this.windows.set([]);
     this.time.set('');
-    this.step.set(0);
+    this.goToStep(0);
     this.category.set('Todos');
     this.completed.set(false);
     this.date.set(localDate(this.establishment()?.timeZone));
@@ -447,7 +484,10 @@ export class Booking implements OnInit {
         const saved = rows.find((s) => s.id === this.draft?.serviceId);
         if (saved) this.chooseService(saved);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.servicesFailed.set(true);
+      },
     });
   }
 
@@ -461,7 +501,7 @@ export class Booking implements OnInit {
     this.professionals.set([]);
     this.windows.set([]);
     this.time.set('');
-    this.step.set(1);
+    this.goToStep(1);
     this.key = crypto.randomUUID();
     this.loading.set(true);
     this.professionalsRequest = this.api.professionals(this.establishment()!.id, s.id).subscribe({
@@ -480,7 +520,7 @@ export class Booking implements OnInit {
 
   chooseProfessional(p: Professional) {
     this.professional.set(p);
-    this.step.set(2);
+    this.goToStep(2);
     if (this.linkToken()) this.loadWeek(this.draft?.date);
     else this.loadAvailability();
   }
@@ -632,13 +672,15 @@ export class Booking implements OnInit {
       return;
     }
     this.submitting.set(true);
-    this.bookingRequest = this.api
-      .book(
-        this.establishment()!.id,
-        this.service()!.id,
-        this.professional()!.id,
-        this.startsAt(),
-        this.key,
+    this.bookingRequest = this.progress
+      .block('Confirmando agendamento…', () =>
+        this.api.book(
+          this.establishment()!.id,
+          this.service()!.id,
+          this.professional()!.id,
+          this.startsAt(),
+          this.key,
+        ),
       )
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
@@ -677,7 +719,7 @@ export class Booking implements OnInit {
     this.week.set(null);
     this.clearDraft();
     this.completed.set(false);
-    this.step.set(0);
+    this.goToStep(0);
     this.service.set(null);
     this.professional.set(null);
     this.windows.set([]);

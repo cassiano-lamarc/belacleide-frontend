@@ -1,4 +1,5 @@
 import { Avatar } from '../../shared/ui/photos';
+import { ButtonLoading, Skeleton } from '../../shared/ui/loading';
 import { DetailsAction } from './appointment-details';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -17,6 +18,8 @@ import { CalendarService } from './calendar.service';
   selector: 'app-calendar',
   imports: [
     Avatar,
+    ButtonLoading,
+    Skeleton,
     DetailsAction,
     ...MATERIAL,
     FormsModule,

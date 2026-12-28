@@ -1,61 +1,71 @@
-<header class="site-header">
-  <a class="brand" routerLink="/" aria-label="Bela Cleide início"
-    ><span class="brand-mark">bc<span>✦</span></span
-    ><span>Bela Cleide<small>BELEZA NO SEU TEMPO</small></span></a
-  >
-  <nav aria-label="Navegação principal">
-    @if (area !== 'estabelecimento') {
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-        >Agendar</a
-      >
-    }
-    @if (area !== 'cliente') {
-      <a routerLink="/area-estabelecimento" [class.active]="businessArea"
-        >Área do estabelecimento</a
-      >
-    }
-    @if (auth.signedIn() && area !== 'estabelecimento') {
-      <a routerLink="/meus-agendamentos" routerLinkActive="active">Meus agendamentos</a>
-    }
-  </nav>
-  <div class="account">
-    @if (auth.signedIn()) {
+<app-loading-bar [active]="loading.active()" />
+<div
+  [attr.inert]="loading.blockingLabel() ? '' : null"
+  [attr.aria-busy]="!!loading.blockingLabel()"
+>
+  <header class="site-header">
+    <a class="brand" routerLink="/" aria-label="Bela Cleide início"
+      ><span class="brand-mark">bc<span>✦</span></span
+      ><span>Bela Cleide<small>BELEZA NO SEU TEMPO</small></span></a
+    >
+    <nav aria-label="Navegação principal">
       @if (area !== 'estabelecimento') {
-        <a class="text-button" routerLink="/meus-dados">Meus dados</a>
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          >Agendar</a
+        >
       }
-      <span class="avatar">{{ (auth.identity()?.user?.name ?? 'B').slice(0, 1) }}</span><span
-        class="account-name"
-        >{{ auth.identity()?.user?.name }}</span
-      ><button matButton class="text-button" (click)="logout()">Sair</button>
-    } @else {
-      <a
-        class="button button-small button-outline"
-        [routerLink]="businessArea ? '/login/estabelecimento' : '/login/cliente'"
-        >Entrar com Google</a
+      @if (area !== 'cliente') {
+        <a routerLink="/area-estabelecimento" [class.active]="businessArea"
+          >Área do estabelecimento</a
+        >
+      }
+      @if (auth.signedIn() && area !== 'estabelecimento') {
+        <a routerLink="/meus-agendamentos" routerLinkActive="active">Meus agendamentos</a>
+      }
+    </nav>
+    <div class="account">
+      @if (auth.signedIn()) {
+        @if (area !== 'estabelecimento') {
+          <a class="text-button" routerLink="/meus-dados">Meus dados</a>
+        }
+        <span class="avatar">{{ (auth.identity()?.user?.name ?? 'B').slice(0, 1) }}</span><span
+          class="account-name"
+          >{{ auth.identity()?.user?.name }}</span
+        ><button matButton class="text-button" (click)="logout()">Sair</button>
+      } @else {
+        <a
+          class="button button-small button-outline"
+          [routerLink]="businessArea ? '/login/estabelecimento' : '/login/cliente'"
+          >Entrar com Google</a
+        >
+      }
+    </div>
+  </header>
+  <div class="toast-stack">
+    @for (toast of feedback.messages(); track toast.id) {
+      <div
+        class="toast"
+        [class.error]="toast.kind === 'error'"
+        [class.success]="toast.kind === 'success'"
+        [class.warning]="toast.kind === 'warning'"
+        [class.info]="toast.kind === 'info'"
+        [attr.role]="toast.kind === 'warning' || toast.kind === 'error' ? 'alert' : 'status'"
       >
+        @if (area !== 'cliente') {
+          <mat-icon [svgIcon]="toast.kind" />
+        }
+        <span>{{ toast.message }}</span>
+        <button matButton aria-label="Fechar aviso" (click)="feedback.remove(toast.id)">×</button>
+      </div>
     }
   </div>
-</header>
-<div class="toast-stack">
-  @for (toast of feedback.messages(); track toast.id) {
-    <div
-      class="toast"
-      [class.error]="toast.kind === 'error'"
-      [class.success]="toast.kind === 'success'"
-      [class.warning]="toast.kind === 'warning'"
-      [class.info]="toast.kind === 'info'"
-      [attr.role]="toast.kind === 'warning' || toast.kind === 'error' ? 'alert' : 'status'"
-    >
-      @if (area !== 'cliente') {
-        <mat-icon [svgIcon]="toast.kind" />
-      }
-      <span>{{ toast.message }}</span>
-      <button matButton aria-label="Fechar aviso" (click)="feedback.remove(toast.id)">×</button>
-    </div>
-  }
+  <main><router-outlet /></main>
+  <footer>
+    <a class="footer-brand" routerLink="/">Bela Cleide <span>✦</span></a
+    ><span>Seu momento de cuidado começa aqui.</span
+    ><small>Feito para simplificar sua rotina.</small>
+  </footer>
 </div>
-<main><router-outlet /></main>
-<footer>
-  <a class="footer-brand" routerLink="/">Bela Cleide <span>✦</span></a
-  ><span>Seu momento de cuidado começa aqui.</span><small>Feito para simplificar sua rotina.</small>
-</footer>
+@if (loading.blockingLabel(); as label) {
+  <app-loading-overlay [label]="label" />
+}

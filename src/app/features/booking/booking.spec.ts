@@ -8,11 +8,85 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, provideRouter, convertToParamMap } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { Appointment } from '../../core/models';
+import '../../core.config';
+import { Appointment, Service } from '../../core/models';
 import { Booking } from './booking';
+import { LoadingService } from '../../core/http/loading.service';
 import { BookingService } from './booking.service';
 describe('Booking flow', () => {
   afterEach(() => sessionStorage.removeItem('bc-booking-draft'));
+  it('renders every service card with its category, name, duration and Brazilian currency', () => {
+    const { c, api, fixture } = setup();
+    const catalog: [string, string, number][] = [
+      ['Cabelo', 'Coloração', 120],
+      ['Cabelo', 'Corte', 60],
+      ['Cabelo', 'Escova', 60],
+      ['Cabelo', 'Hidratação', 60],
+      ['Cílios', 'Extensão de cílios', 120],
+      ['Cílios', 'Manutenção de cílios', 100],
+      ['Depilação', 'Depilação de buço', 20],
+      ['Depilação', 'Depilação de pernas', 60],
+      ['Estética facial', 'Hidratação facial', 60],
+      ['Estética facial', 'Limpeza de pele', 100],
+      ['Maquiagem', 'Maquiagem de noiva', 120],
+      ['Maquiagem', 'Maquiagem social', 60],
+      ['Sobrancelhas', 'Design com henna', 60],
+      ['Sobrancelhas', 'Design de sobrancelhas', 40],
+      ['Unhas', 'Alongamento de unhas', 120],
+      ['Unhas', 'Esmaltação em gel', 60],
+      ['Unhas', 'Manicure', 40],
+      ['Unhas', 'Manutenção de alongamento', 100],
+      ['Unhas', 'Pedicure', 40],
+      ['Unhas', 'Pé e mão', 60],
+    ];
+    const rows: Service[] = catalog.map(([category, name, durationMinutes], index) => ({
+      id: 'service-' + index,
+      establishmentId: 'salon',
+      category,
+      name,
+      durationMinutes,
+      price: 0,
+      active: true,
+    }));
+    c.establishments.set([c.establishment()!]);
+    vi.spyOn(api, 'services').mockReturnValue(of(rows));
+    c.chooseEstablishment('salon');
+    fixture.detectChanges();
+
+    const cards = () =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.service-card') as NodeListOf<HTMLElement>,
+      );
+    expect(cards()).toHaveLength(20);
+    cards().forEach((card, i) => {
+      expect(card.querySelector('small')?.textContent?.trim()).toBe(rows[i].category);
+      expect(card.querySelector('strong')?.textContent?.trim()).toBe(rows[i].name);
+      expect(card.textContent).toContain(rows[i].durationMinutes + ' min');
+      expect(card.textContent?.replace(/\s+/g, ' ')).toContain('R$ 0,00');
+      expect(card.querySelector('.service-icon')?.textContent?.trim()).toBeTruthy();
+    });
+
+    c.services.update((services) =>
+      services.map((service) =>
+        service.name === 'Manicure' ? { ...service, price: 49.9 } : service,
+      ),
+    );
+    c.category.set('Unhas');
+    fixture.detectChanges();
+    expect(cards()).toHaveLength(6);
+    const manicure = cards().find(
+      (card) => card.querySelector('strong')?.textContent?.trim() === 'Manicure',
+    )!;
+    expect(manicure.textContent?.replace(/\s+/g, ' ')).toContain('R$ 49,90');
+    vi.spyOn(api, 'professionals').mockReturnValue(of([]));
+    manicure.click();
+    fixture.detectChanges();
+    expect(c.service()?.name).toBe('Manicure');
+    expect(c.step()).toBe(1);
+    expect(
+      fixture.nativeElement.querySelector('.booking-summary').textContent.replace(/\s+/g, ' '),
+    ).toContain('R$ 49,90');
+  });
   it('keeps the public search open without automatically choosing a result', () => {
     const { c, api } = setup();
     c.establishment.set(null);
@@ -256,6 +330,27 @@ describe('Booking flow', () => {
     });
     expect(JSON.parse(sessionStorage.getItem('bc-booking-draft')!).time).toBe('09:20');
   });
+  it('scrolls and focuses the newly rendered booking step after each advance', () => {
+    const { c, api, fixture } = setup();
+    const service = c.service()!;
+    const professional = c.professional()!;
+    vi.spyOn(api, 'professionals').mockReturnValue(of([professional]));
+    vi.spyOn(api, 'availability').mockReturnValue(
+      of({ timeZone: 'America/Bahia', serverNow: '2030-01-01T00:00:00Z', windows: [] }),
+    );
+    fixture.detectChanges();
+    const panel = fixture.nativeElement.querySelector('.booking-main') as HTMLElement;
+    const scroll = vi.fn();
+    panel.scrollIntoView = scroll;
+    c.chooseService(service);
+    fixture.detectChanges();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(document.activeElement?.textContent).toContain('Com quem você quer se cuidar?');
+    c.chooseProfessional(professional);
+    fixture.detectChanges();
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(document.activeElement?.textContent).toContain('Encontre o melhor horário');
+  });
   it('confirms from the time step only once while pending', async () => {
     const { c, api, fixture } = setup();
     c.auth.token.set('test');
@@ -271,6 +366,10 @@ describe('Booking flow', () => {
     button.click();
     button.click();
     expect(api.book).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(LoadingService).blockingLabel()).toBe('Confirmando agendamento…');
+    request.error({ status: 500 });
+    expect(TestBed.inject(LoadingService).blockingLabel()).toBe('');
+    expect(c.submitting()).toBe(false);
     expect(c.steps).toHaveLength(3);
   });
   it('displays the current Material tab after navigation', async () => {

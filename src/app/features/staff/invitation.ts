@@ -1,3 +1,4 @@
+import { ButtonLoading } from '../../shared/ui/loading';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,7 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { StaffService } from './staff.service';
 @Component({
   selector: 'app-invitation',
-  imports: [...MATERIAL, RouterLink],
+  imports: [ButtonLoading, ...MATERIAL, RouterLink],
   templateUrl: './invitation.html',
   styleUrl: './invitation.scss',
 })
@@ -18,6 +19,7 @@ export class InvitationPage {
   readonly saving = signal(false);
   readonly accepted = signal(false);
   accept() {
+    if (this.saving()) return;
     this.saving.set(true);
     this.api
       .accept(this.token)

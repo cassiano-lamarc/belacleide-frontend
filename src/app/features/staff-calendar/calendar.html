@@ -46,9 +46,6 @@
             [ngModel]="date()"
             (ngModelChange)="date.set($event); page.set(1)"
           />
-          @if (team) {
-            <mat-hint>{{ reason().length }}/500</mat-hint>
-          }
           <mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
         >
         <div class="calendar-stat">
@@ -85,7 +82,7 @@
         <span class="muted">{{ rows().length }} agendamentos</span>
       </div>
       @if (loading()) {
-        <p class="loading" role="status">Carregando agenda…</p>
+        <app-skeleton label="Carregando agenda…" variant="rows" [count]="4" />
       } @else {
         <div class="appointment-list">
           @for (a of rows(); track a.id) {
@@ -187,8 +184,9 @@
           required
           [maxlength]="team ? 500 : 2000"
           placeholder="Por que você precisa cancelar?"
-        ></textarea
-        ><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
+        ></textarea>
+        @if (team) { <mat-hint>{{ reason().length }}/500</mat-hint> }
+        <mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
       >
       <p class="muted">O cancelamento libera o horário. Para reagendar, faça uma nova reserva.</p>
       <div class="row">
@@ -198,12 +196,12 @@
           [disabled]="!reason().trim() || saving()"
           (click)="cancel()"
         >
-          {{ saving() ? 'Cancelando…' : 'Confirmar cancelamento' }}</button><button
-          matButton
-          class="text-button"
-          [disabled]="saving()"
-          (click)="cancelling.set(null)"
-        >
+          <app-button-loading
+            [busy]="saving()"
+            label="Confirmar cancelamento"
+            busyLabel="Cancelando…"
+          /></button
+        ><button matButton class="text-button" [disabled]="saving()" (click)="cancelling.set(null)">
           {{ team ? 'Voltar' : 'Manter reserva' }}
         </button>
       </div>

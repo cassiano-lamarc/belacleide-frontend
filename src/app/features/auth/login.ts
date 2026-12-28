@@ -1,3 +1,4 @@
+import { Spinner } from '../../shared/ui/loading';
 import { MATERIAL } from '../../shared/ui/material';
 import {
   AfterViewInit,
@@ -12,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeedbackService } from '../../core/http/feedback.service';
@@ -34,7 +35,7 @@ declare global {
 }
 @Component({
   selector: 'app-login',
-  imports: [...MATERIAL, RouterLink],
+  imports: [Spinner, ...MATERIAL, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -57,11 +58,13 @@ export class Login implements AfterViewInit {
         this.resume();
         return;
       }
+      this.busy.set(true);
       this.auth
         .enableProfile(this.area)
         .pipe(
           switchMap(() => this.auth.refresh()),
           takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.busy.set(false)),
         )
         .subscribe({ next: () => this.resume(), error: () => {} });
       return;

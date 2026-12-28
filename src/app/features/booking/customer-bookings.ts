@@ -1,3 +1,4 @@
+import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MATERIAL } from '../../shared/ui/material';
 import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 
 @Component({
   selector: 'app-customer-bookings',
-  imports: [...MATERIAL, MatTabsModule, FormsModule, ZonedDatePipe],
+  imports: [Skeleton, ButtonLoading, ...MATERIAL, MatTabsModule, FormsModule, ZonedDatePipe],
   styles: [
     `
       .reservations {

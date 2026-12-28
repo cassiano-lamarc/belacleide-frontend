@@ -36,7 +36,7 @@
             detailsForm.invalid || !details.name.trim() || location() === null || saving()
           "
         >
-          {{ saving() ? 'Salvando…' : 'Salvar alterações' }}
+          <app-button-loading [busy]="saving()" label="Salvar alterações" busyLabel="Salvando…" />
         </button>
         @if (!saving()) {
           <a matButton [routerLink]="back">Cancelar</a>

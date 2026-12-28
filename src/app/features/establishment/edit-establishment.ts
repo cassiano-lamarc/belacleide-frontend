@@ -1,4 +1,5 @@
 import { PhotoEditor } from '../../shared/ui/photos';
+import { ButtonLoading } from '../../shared/ui/loading';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { typeOptions } from './types';
   selector: 'app-edit-establishment',
   imports: [
     PhotoEditor,
+    ButtonLoading,
     ...MATERIAL,
     FormsModule,
     RouterLink,

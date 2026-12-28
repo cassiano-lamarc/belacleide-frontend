@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiService } from '../../core/http/api.service';
-import { Invitation, Role, Staff } from '../../core/models';
+import { Invitation, ReceivedInvitation, Role, Staff } from '../../core/models';
 @Injectable({ providedIn: 'root' })
 export class StaffService {
   private readonly api = inject(ApiService);
@@ -20,10 +20,22 @@ export class StaffService {
       performsServices?: boolean;
     },
   ) {
-    return this.api.post('/invitations/establishments/' + tenant, input);
+    return this.api.post<{ notificationSent: boolean }>('/invitations/establishments/' + tenant, input);
   }
   revoke(tenant: string, id: string) {
     return this.api.delete('/invitations/establishments/' + tenant + '/' + id);
+  }
+  received() {
+    return this.api.get<ReceivedInvitation[]>('/invitations/me');
+  }
+  acceptReceived(id: string) {
+    return this.api.post('/invitations/' + id + '/accept', {});
+  }
+  rejectReceived(id: string) {
+    return this.api.post('/invitations/' + id + '/reject', {});
+  }
+  notify(tenant: string, id: string) {
+    return this.api.post<{ notificationSent: boolean }>('/invitations/establishments/' + tenant + '/' + id + '/notify', {});
   }
   accept(token: string) {
     return this.api.post('/invitations/accept', { token });

@@ -1,3 +1,4 @@
+import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { MATERIAL } from '../../shared/ui/material';
 import { SearchSelect } from '../../shared/ui/search-select';
 import { DatePipe } from '@angular/common';
@@ -15,7 +16,16 @@ import { WorkspaceNav } from '../../shared/ui/workspace-nav';
 import { StaffService } from './staff.service';
 @Component({
   selector: 'app-staff',
-  imports: [...MATERIAL, MatCheckboxModule, SearchSelect, FormsModule, DatePipe, WorkspaceNav],
+  imports: [
+    Skeleton,
+    ButtonLoading,
+    ...MATERIAL,
+    MatCheckboxModule,
+    SearchSelect,
+    FormsModule,
+    DatePipe,
+    WorkspaceNav,
+  ],
   templateUrl: './staff.html',
   styleUrl: './staff.scss',
 })
@@ -34,6 +44,7 @@ export class StaffPage {
   readonly editingServices = signal<Staff | null>(null);
   readonly selectedServices = signal<string[]>([]);
   private readonly injector = inject(Injector);
+  private readonly employeePanel = viewChild<ElementRef<HTMLElement>>('employeePanel');
   private readonly servicePanel = viewChild<ElementRef<HTMLElement>>('servicePanel');
   readonly servicesFailed = signal(false);
   readonly eligible = computed(() =>
@@ -59,6 +70,11 @@ export class StaffPage {
   readonly staff = signal<Staff[]>([]);
   readonly invitations = signal<Invitation[]>([]);
   readonly saving = signal(false);
+  readonly savingAction = signal('');
+  readonly staffLoading = signal(false);
+  readonly staffFailed = signal(false);
+  readonly invitesLoading = signal(false);
+  readonly invitesFailed = signal(false);
   readonly pending = computed(() =>
     this.invitations().filter(
       (i) => i.status === 'Pending' && new Date(i.expiresAt).getTime() > Date.now(),
@@ -104,15 +120,27 @@ export class StaffPage {
     this.requests.unsubscribe();
     this.requests = new Subscription();
     const id = this.tenant.id();
+    this.staffLoading.set(true);
+    this.staffFailed.set(false);
     this.requests.add(
-      this.api.list(id).subscribe({ next: (r) => this.staff.set(r), error: () => {} }),
+      this.api
+        .list(id)
+        .pipe(finalize(() => this.staffLoading.set(false)))
+        .subscribe({ next: (r) => this.staff.set(r), error: () => this.staffFailed.set(true) }),
     );
-    if (this.tenant.admin())
+    if (this.tenant.admin()) {
+      this.invitesLoading.set(true);
+      this.invitesFailed.set(false);
       this.requests.add(
         this.api
           .invitations(id)
-          .subscribe({ next: (r) => this.invitations.set(r), error: () => {} }),
+          .pipe(finalize(() => this.invitesLoading.set(false)))
+          .subscribe({
+            next: (r) => this.invitations.set(r),
+            error: () => this.invitesFailed.set(true),
+          }),
       );
+    }
   }
   accessState(member: Staff) {
     if (member.userId) return 'Acesso ativo';
@@ -128,12 +156,18 @@ export class StaffPage {
   }
   invite() {
     if (this.saving()) return;
+    this.savingAction.set('invite');
     this.saving.set(true);
     this.api
       .invite(this.tenant.id(), this.form)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.form = {
             email: '',
             role: 'Provider',
@@ -142,7 +176,9 @@ export class StaffPage {
             performsServices: true,
           };
           this.feedback.done(
-            'Convite enviado por e-mail. O acesso será vinculado após a confirmação pela conta convidada.',
+            result.notificationSent
+              ? 'Convite disponível na aplicação e notificação enviada.'
+              : 'Convite disponível na aplicação. Não foi possível enviar a notificação por e-mail.',
           );
           this.load();
         },
@@ -160,12 +196,16 @@ export class StaffPage {
   }
   addMyself() {
     if (this.saving()) return;
+    this.savingAction.set('myself');
     this.saving.set(true);
     this.api
       .myself(this.tenant.id())
       .pipe(
         switchMap(() => this.auth.refresh()),
-        finalize(() => this.saving.set(false)),
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
       )
       .subscribe({
         next: () => {
@@ -183,6 +223,7 @@ export class StaffPage {
       return;
     }
     if (this.saving()) return;
+    this.savingAction.set('employee');
     this.saving.set(true);
     const request = this.editing()
       ? this.api.update(this.tenant.id(), { ...this.editing()!, ...this.employee })
@@ -190,7 +231,10 @@ export class StaffPage {
     request
       .pipe(
         switchMap(() => this.auth.refresh()),
-        finalize(() => this.saving.set(false)),
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
       )
       .subscribe({
         next: () => {
@@ -210,7 +254,7 @@ export class StaffPage {
             employeePerforms: this.employee.performsServices,
           });
           this.feedback.done(
-            'Funcionário salvo. Se informado, o e-mail receberá o convite para acesso.',
+            'Funcionário salvo. Se informado, o convite estará disponível na aplicação para a conta convidada.',
           );
           this.load();
         },
@@ -231,7 +275,7 @@ export class StaffPage {
         },
       });
   }
-  edit(member: Staff) {
+  edit(member: Staff, focusEmail = false) {
     this.editing.set(member);
     this.employee = {
       name: member.name,
@@ -240,6 +284,51 @@ export class StaffPage {
       jobTitle: member.jobTitle,
       performsServices: !!member.performsServices,
     };
+    afterNextRender(
+      () => {
+        const panel = this.employeePanel()?.nativeElement;
+        panel?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        panel
+          ?.querySelector<HTMLInputElement>(
+            focusEmail ? '[name="employeeEmail"]' : '[name="employeeName"]',
+          )
+          ?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+  cancelEdit(form: NgForm) {
+    this.editing.set(null);
+    this.employee = { name: '', jobTitle: '', performsServices: true, email: '', role: 'Provider' };
+    form.resetForm({
+      employeeName: '',
+      employeeJob: '',
+      employeeEmail: '',
+      employeeRole: 'Provider',
+      employeePerforms: true,
+    });
+  }
+  resend(id: string) {
+    if (this.saving()) return;
+    this.savingAction.set(id);
+    this.saving.set(true);
+    this.api
+      .notify(this.tenant.id(), id)
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
+      .subscribe({
+        next: (result) =>
+          result.notificationSent
+            ? this.feedback.done('Notificação enviada.')
+            : this.feedback.fail(
+                'Não foi possível enviar a notificação. O convite continua disponível na aplicação.',
+              ),
+        error: () => {},
+      });
   }
   link(member: Staff) {
     this.form = {
@@ -298,10 +387,16 @@ export class StaffPage {
   saveServices() {
     const member = this.editingServices();
     if (!member || this.servicesFailed() || this.saving() || this.servicesLoading()) return;
+    this.savingAction.set('services');
     this.saving.set(true);
     this.api
       .setServices(this.tenant.id(), member.id, this.selectedServices())
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingAction.set('');
+        }),
+      )
       .subscribe({
         next: () => {
           this.editingServices.set(null);

@@ -1,4 +1,5 @@
 import { PhotoEditor } from '../../shared/ui/photos';
+import { ButtonLoading } from '../../shared/ui/loading';
 import { customerPhonePattern, CustomerPhoneInput, displayPhone } from '../../core/customer-phone';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { MATERIAL } from '../../shared/ui/material';
 
 @Component({
   selector: 'app-customer-profile',
-  imports: [PhotoEditor, CustomerPhoneInput, FormsModule, ...MATERIAL],
+  imports: [PhotoEditor, ButtonLoading, CustomerPhoneInput, FormsModule, ...MATERIAL],
   styles: [
     `
       .profile {
@@ -72,7 +73,11 @@ import { MATERIAL } from '../../shared/ui/material';
         <p role="alert">{{ failed() }}</p>
       }
       <button matButton="filled" [disabled]="saving()">
-        {{ saving() ? 'Salvando…' : auth.needsName() ? 'Confirmar dados' : 'Salvar alterações' }}
+        <app-button-loading
+          [busy]="saving()"
+          [label]="auth.needsName() ? 'Confirmar dados' : 'Salvar alterações'"
+          busyLabel="Salvando…"
+        />
       </button>
     </form>
     @if (!auth.needsName()) {

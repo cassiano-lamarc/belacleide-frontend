@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-const raw = process.env.PUBLIC_API_URL?.trim() || '';
+const raw = process.env.PUBLIC_API_URL?.trim() || 'https://belacleide-api.onrender.com/api';
 const googleId = process.env.PUBLIC_GOOGLE_CLIENT_ID?.trim() || '';
 let apiUrl = '';
 if (raw) {

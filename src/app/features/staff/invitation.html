@@ -16,7 +16,7 @@
       @if (auth.signedIn()) {
         <p>Conectado como {{ auth.identity()?.user?.email }}.</p>
         <button matButton class="button" [disabled]="saving()" (click)="accept()">
-          {{ saving() ? 'Aceitando…' : 'Aceitar convite' }}
+          <app-button-loading [busy]="saving()" label="Aceitar convite" busyLabel="Aceitando…" />
         </button>
       } @else {
         <a class="button" routerLink="/entrar" [queryParams]="{ returnUrl: returnUrl }"

@@ -419,3 +419,24 @@ mat-form-field {
   padding: 10px 14px;
   margin-bottom: 20px;
 }
+
+// Shared spinner: inherit color so it also works inside filled buttons.
+.bc-spinner {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bc-spin 0.8s linear infinite;
+}
+@keyframes bc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-spinner {
+    animation: none;
+  }
+}
