@@ -12,15 +12,6 @@
         }}
       </p>
     </div>
-    @if (tenant.performsServices()) {
-      <button matButton class="button" [disabled]="saving()" (click)="saveMine()">
-        <app-button-loading
-          [busy]="saving() && savingAction() === 'mine'"
-          label="Salvar meus serviços"
-          busyLabel="Salvando…"
-        />
-      </button>
-    }
   </div>
   @if (!tenant.id() || (!tenant.admin() && !tenant.performsServices())) {
     <section class="panel empty">
@@ -50,10 +41,18 @@
               <input
                 [(ngModel)]="serviceForm.category"
                 name="serviceCategory"
+                [matAutocomplete]="categoryOptions"
+                autocomplete="off"
+                placeholder="Escolha ou digite uma nova"
                 maxlength="100"
                 required
                 #categoryField="ngModel"
               />
+              <mat-autocomplete #categoryOptions="matAutocomplete" [requireSelection]="false">
+                @for (category of categorySuggestions(); track category) {
+                  <mat-option [value]="category">{{ category }}</mat-option>
+                }
+              </mat-autocomplete>
               @if (categoryField.invalid && categoryField.touched) {
                 <small role="alert">Preencha este campo.</small>
               }
@@ -85,7 +84,16 @@
               @if (priceField.invalid && priceField.touched) {
                 <small role="alert">Informe um valor entre 0 e 999.999,99.</small>
               }</label
-            ><button matButton class="button" [disabled]="serviceNgForm.invalid || saving()">
+            ><button
+              matButton
+              class="button"
+              [disabled]="
+                serviceNgForm.invalid ||
+                !serviceForm.category.trim() ||
+                !serviceForm.name.trim() ||
+                saving()
+              "
+            >
               <app-button-loading
                 [busy]="saving() && savingAction() === 'create'"
                 label="Criar serviço"
@@ -115,7 +123,7 @@
         @for (category of categories(); track category) {
           <section class="panel">
             <h2>{{ category }}</h2>
-            <div class="catalog-list">
+            <fieldset class="catalog-list" [disabled]="saving()" [attr.aria-label]="category">
               @for (s of inCategory(category); track s.id) {
                 <div class="catalog-row" [class.editable]="tenant.admin()">
                   <div class="catalog-name">
@@ -125,7 +133,7 @@
                     </div>
                   </div>
                   @if (tenant.admin()) {
-                    <div class="service-fields" ngForm #editForm="ngForm">
+                    <div class="service-fields">
                       <label class="compact-field name">
                         <span>Nome</span>
                         <input
@@ -191,23 +199,13 @@
                         [ngModel]="draft(s).active"
                         (ngModelChange)="changeService(s.id, 'active', $event)"
                       />Ativo</label
-                    ><button
-                      matButton
-                      class="button button-small button-outline"
-                      [disabled]="editForm.invalid || saving()"
-                      (click)="save(s)"
                     >
-                      <app-button-loading
-                        [busy]="saving() && savingAction() === s.id"
-                        label="Salvar"
-                        busyLabel="Salvando…"
-                      />
-                    </button>
                   }
                   @if (tenant.performsServices()) {
                     <label class="checkbox"
                       ><input
                         type="checkbox"
+                        [disabled]="!selectionReady()"
                         [ngModel]="selected().includes(s.id)"
                         (ngModelChange)="toggle(s.id, $event)"
                       />Eu atendo</label
@@ -215,7 +213,7 @@
                   }
                 </div>
               }
-            </div>
+            </fieldset>
           </section>
         }
         @if (!categories().length) {
@@ -292,5 +290,21 @@
         </section>
       }
     </div>
+    @if (!loading() && !failed() && services().length) {
+      <button
+        type="button"
+        matFab
+        extended
+        class="catalog-save"
+        [disabled]="saving() || !hasChanges() || invalidDraft()"
+        (click)="saveAll()"
+      >
+        <app-button-loading
+          [busy]="savingAction() === 'catalog'"
+          label="Salvar"
+          busyLabel="Salvando…"
+        />
+      </button>
+    }
   }
 </div>

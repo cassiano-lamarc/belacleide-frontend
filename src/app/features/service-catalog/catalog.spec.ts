@@ -48,7 +48,7 @@ describe('Professional services', () => {
     c.changeService(service.id, 'durationMinutes', 47);
     expect(c.inCategory('Cabelo')).toHaveLength(1);
     expect(c.draft(service).category).toBe('Especial');
-    c.save(service);
+    c.saveAll();
     const request = TestBed.inject(HttpTestingController).expectOne(
       environment.apiUrl + '/establishments/salon/services/service',
     );
@@ -87,18 +87,16 @@ it('edits numeric durations and submits blocking times in minutes with the compa
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
   const base = environment.apiUrl + '/establishments/salon';
-  http
-    .expectOne(base + '/services?includeInactive=true')
-    .flush([
-      {
-        id: 'cut',
-        name: 'Corte',
-        category: 'Cabelo',
-        durationMinutes: 20,
-        price: 50,
-        active: true,
-      },
-    ]);
+  http.expectOne(base + '/services?includeInactive=true').flush([
+    {
+      id: 'cut',
+      name: 'Corte',
+      category: 'Cabelo',
+      durationMinutes: 20,
+      price: 50,
+      active: true,
+    },
+  ]);
   http.expectOne(base + '/professionals/me/services').flush([]);
   http.expectOne(base + '/availability/blocks').flush([]);
   fixture.detectChanges();
@@ -117,4 +115,86 @@ it('edits numeric durations and submits blocking times in minutes with the compa
   expect(req.request.body).toMatchObject({ startMinute: 855, endMinute: 960 });
   req.flush({});
   http.expectOne(base + '/availability/blocks').flush([]);
+});
+
+describe('Catalog changes', () => {
+  const base = environment.apiUrl + '/establishments/salon';
+  function setup() {
+    TestBed.configureTestingModule({
+      imports: [Catalog],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    TestBed.inject(AuthService).identity.set({
+      user: { id: 'admin', name: 'Ana', email: 'ana@example.org' },
+      memberships: [
+        {
+          id: 'm',
+          establishmentId: 'salon',
+          establishmentName: 'Bela',
+          role: 'Admin',
+          jobTitle: 'Admin',
+          performsServices: true,
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(Catalog);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(base + '/services?includeInactive=true').flush(
+      ['Corte', 'Escova'].map((name, i) => ({
+        id: String(i),
+        name,
+        category: 'Cabelo',
+        durationMinutes: 20,
+        price: 50,
+        active: true,
+      })),
+    );
+    http.expectOne(base + '/professionals/me/services').flush([]);
+    http.expectOne(base + '/availability/blocks').flush([]);
+    fixture.detectChanges();
+    return { fixture, http, catalog: fixture.componentInstance };
+  }
+
+  it('uses a single save button and retries only pending changes', () => {
+    const { fixture, http, catalog } = setup();
+    const buttons = fixture.nativeElement.querySelectorAll('button.catalog-save');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].disabled).toBe(true);
+    catalog.changeService('0', 'price', 80);
+    catalog.changeService('1', 'price', 90);
+    catalog.toggle('0', true);
+    fixture.detectChanges();
+    buttons[0].click();
+    catalog.saveAll();
+    http.expectOne(base + '/services/0').flush({});
+    http.expectOne(base + '/services/1').flush({}, { status: 409, statusText: 'Conflict' });
+    expect(Object.keys(catalog.drafts())).toEqual(['1']);
+    catalog.saveAll();
+    http.expectOne(base + '/services/1').flush({});
+    const mine = http.expectOne(base + '/professionals/me/services');
+    expect(mine.request.body).toEqual(['0']);
+    mine.flush({});
+    expect(catalog.hasChanges()).toBe(false);
+    http.verify();
+  });
+
+  it.each([
+    ['  Spa  ', 'Spa'],
+    ['cabelo', 'Cabelo'],
+  ])('submits the typed category %s without requiring selection', (typed, expected) => {
+    const { catalog, http } = setup();
+    catalog.serviceForm.name = 'Novo serviço';
+    catalog.serviceForm.category = 'cab';
+    expect(catalog.categorySuggestions()).toEqual(['Cabelo']);
+    catalog.serviceForm.category = typed;
+    catalog.createService();
+    const create = http.expectOne(base + '/services');
+    expect(create.request.body.category).toBe(expected);
+    create.flush({});
+    http.expectOne(base + '/services?includeInactive=true').flush([]);
+    http.expectOne(base + '/professionals/me/services').flush([]);
+    http.expectOne(base + '/availability/blocks').flush([]);
+    http.verify();
+  });
 });

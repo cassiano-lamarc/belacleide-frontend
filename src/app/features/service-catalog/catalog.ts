@@ -3,7 +3,7 @@ import { MATERIAL } from '../../shared/ui/material';
 import { TimeSelect } from '../../shared/ui/time-select';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize, Subscription } from 'rxjs';
+import { concat, finalize, Subscription, tap } from 'rxjs';
 import { FeedbackService } from '../../core/http/feedback.service';
 import { Block, Service } from '../../core/models';
 import { TenantService } from '../../core/tenant.service';
@@ -30,6 +30,26 @@ export class Catalog {
   readonly services = signal<Service[]>([]);
   readonly drafts = signal<Record<string, Service>>({});
   readonly selected = signal<string[]>([]);
+  private readonly savedSelection = signal<string[]>([]);
+  readonly selectionReady = signal(false);
+  private readonly selectionChanged = computed(() => {
+    const before = this.savedSelection();
+    const current = new Set(this.selected());
+    return before.length !== current.size || before.some((id) => !current.has(id));
+  });
+  readonly pending = computed(() => Object.values(this.drafts()));
+  readonly hasChanges = computed(() => this.pending().length > 0 || this.selectionChanged());
+  readonly invalidDraft = computed(() =>
+    this.pending().some(
+      (s) =>
+        !s.name.trim() ||
+        !s.category.trim() ||
+        !s.durationMinutes ||
+        s.price === null ||
+        (s.price ?? 0) < 0 ||
+        (s.price ?? 0) > 999999.99,
+    ),
+  );
   readonly blocks = signal<Block[]>([]);
   readonly saving = signal(false);
   readonly savingAction = signal('');
@@ -61,6 +81,9 @@ export class Catalog {
         this.drafts.set({});
         this.blocks.set([]);
         this.selected.set([]);
+        this.savedSelection.set([]);
+        this.selectionReady.set(false);
+        this.serviceForm = { name: '', category: '', durationMinutes: 20, price: 0 };
         if (id && (role === 'Admin' || performs)) this.load();
       });
     });
@@ -71,6 +94,7 @@ export class Catalog {
     const id = this.tenant.id();
     this.loading.set(true);
     this.failed.set(false);
+    this.selectionReady.set(false);
     this.requests.add(
       this.api
         .list(id, this.tenant.admin())
@@ -79,10 +103,29 @@ export class Catalog {
     );
     if (this.tenant.performsServices()) {
       this.requests.add(
-        this.api.mine(id).subscribe({ next: (ids) => this.selected.set(ids), error: () => {} }),
+        this.api.mine(id).subscribe({
+          next: (ids) => {
+            if (!this.selectionChanged()) this.selected.set(ids);
+            this.savedSelection.set(ids);
+            this.selectionReady.set(true);
+          },
+          error: () => this.failed.set(true),
+        }),
       );
       this.loadBlocks();
     }
+  }
+  categorySuggestions() {
+    const query = this.serviceForm.category.trim().toLocaleLowerCase('pt-BR');
+    return this.categories().filter((name) => name.toLocaleLowerCase('pt-BR').includes(query));
+  }
+  private categoryName(value: string) {
+    const clean = value.trim();
+    return (
+      this.categories().find(
+        (name) => name.localeCompare(clean, 'pt-BR', { sensitivity: 'accent' }) === 0,
+      ) ?? clean
+    );
   }
   inCategory(category: string) {
     return this.services().filter((s) => s.category === category);
@@ -93,8 +136,21 @@ export class Catalog {
     value: number | boolean | string,
   ) {
     const service = this.services().find((s) => s.id === id);
-    if (service)
-      this.drafts.update((rows) => ({ ...rows, [id]: { ...this.draft(service), [key]: value } }));
+    if (!service) return;
+    const draft = { ...this.draft(service), [key]: value };
+    this.drafts.update((rows) => {
+      const next = { ...rows };
+      if (
+        draft.name === service.name &&
+        draft.category === service.category &&
+        draft.durationMinutes === service.durationMinutes &&
+        draft.active === service.active &&
+        draft.price === service.price
+      )
+        delete next[id];
+      else next[id] = draft;
+      return next;
+    });
   }
   draft(service: Service) {
     return this.drafts()[service.id] ?? service;
@@ -102,57 +158,58 @@ export class Catalog {
   toggle(id: string, enabled: boolean) {
     this.selected.update((ids) => (enabled ? [...ids, id] : ids.filter((x) => x !== id)));
   }
-  save(s: Service) {
-    if (this.saving()) return;
-    this.savingAction.set(s.id);
-    this.saving.set(true);
-    const updated = { ...this.draft(s) };
-    this.api
-      .update(this.tenant.id(), updated)
-      .pipe(
-        finalize(() => {
-          this.saving.set(false);
-          this.savingAction.set('');
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.services.update((rows) => rows.map((row) => (row.id === s.id ? updated : row)));
+  saveAll() {
+    if (this.saving() || !this.hasChanges() || this.invalidDraft()) return;
+    const tenant = this.tenant.id();
+    const updates = this.pending().map((draft) => {
+      const updated = {
+        ...draft,
+        name: draft.name.trim(),
+        category: this.categoryName(draft.category),
+      };
+      return this.api.update(tenant, updated).pipe(
+        tap(() => {
+          this.services.update((rows) =>
+            rows.map((row) => (row.id === updated.id ? updated : row)),
+          );
           this.drafts.update((rows) => {
             const next = { ...rows };
-            delete next[s.id];
+            delete next[updated.id];
             return next;
           });
-          this.feedback.done(
-            'Serviço atualizado. A nova duração será aplicada às próximas reservas.',
-          );
-        },
-        error: () => {},
-      });
-  }
-  saveMine() {
-    if (this.saving()) return;
-    this.savingAction.set('mine');
-    this.saving.set(true);
-    this.api
-      .setMine(this.tenant.id(), this.selected())
-      .pipe(
-        finalize(() => {
-          this.saving.set(false);
-          this.savingAction.set('');
         }),
-      )
-      .subscribe({
-        next: () => this.feedback.done('Seus serviços foram atualizados.'),
-        error: () => {},
-      });
+      );
+    });
+    if (this.selectionChanged()) {
+      if (!this.selectionReady()) return;
+      const ids = [...this.selected()];
+      updates.push(this.api.setMine(tenant, ids).pipe(tap(() => this.savedSelection.set(ids))));
+    }
+    this.savingAction.set('catalog');
+    this.saving.set(true);
+    this.requests.add(
+      concat(...updates)
+        .pipe(
+          finalize(() => {
+            this.saving.set(false);
+            this.savingAction.set('');
+          }),
+        )
+        .subscribe({
+          complete: () => this.feedback.done('Alterações salvas.'),
+          error: () =>
+            this.feedback.warn('Há alterações pendentes. Confira os dados e salve novamente.'),
+        }),
+    );
   }
   createService() {
     if (this.saving()) return;
+    const category = this.categoryName(this.serviceForm.category);
+    if (!category || !this.serviceForm.name.trim()) return;
     this.savingAction.set('create');
     this.saving.set(true);
     this.api
-      .create(this.tenant.id(), this.serviceForm)
+      .create(this.tenant.id(), { ...this.serviceForm, category })
       .pipe(
         finalize(() => {
           this.saving.set(false);
