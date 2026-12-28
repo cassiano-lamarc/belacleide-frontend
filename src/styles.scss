@@ -440,3 +440,37 @@ mat-form-field {
     animation: none;
   }
 }
+
+.compact-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  align-content: start;
+  > span {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  > input,
+  > select {
+    min-width: 0;
+    width: 100%;
+    height: 38px;
+    padding: 0 9px;
+    background: white;
+    border: 1px solid #d9d2df;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  > select {
+    cursor: pointer;
+  }
+  > small {
+    color: var(--mat-sys-error, #ba1a1a);
+  }
+  > input.ng-invalid.ng-touched {
+    border-color: var(--mat-sys-error, #ba1a1a);
+  }
+}

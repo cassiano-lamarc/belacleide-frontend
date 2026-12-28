@@ -93,15 +93,6 @@
   gap: 8px;
   min-width: 0;
 }
-.time-field {
-  display: grid;
-  gap: 3px;
-}
-.time-field > span {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.2;
-}
 .range-separator {
   color: var(--muted);
   font-size: 12px;

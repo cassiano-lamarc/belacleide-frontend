@@ -130,7 +130,7 @@
                 @for (p of dayPeriods(d); track $index; let i = $index) {
                   <div class="opening-period">
                     <div class="opening-range">
-                      <div class="time-field">
+                      <div class="compact-field">
                         <span>Abertura</span>
                         <app-time-select
                           [label]="day + ' — abertura, período ' + (i + 1)"
@@ -140,7 +140,7 @@
                         />
                       </div>
                       <span class="range-separator" aria-hidden="true">até</span>
-                      <div class="time-field">
+                      <div class="compact-field">
                         <span>Fechamento</span>
                         <app-time-select
                           [label]="day + ' — fechamento, período ' + (i + 1)"

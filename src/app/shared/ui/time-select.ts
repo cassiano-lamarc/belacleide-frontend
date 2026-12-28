@@ -39,6 +39,7 @@ import { FormsModule } from '@angular/forms';
         display: inline-flex;
         align-items: center;
         gap: 2px;
+        min-height: 38px;
         background: white;
         border: 1px solid #d9d2df;
         border-radius: 8px;

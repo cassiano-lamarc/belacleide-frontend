@@ -31,52 +31,61 @@
       @if (tenant.admin()) {
         <section class="panel">
           <h2>Criar serviço próprio</h2>
-          <form class="form-grid" (ngSubmit)="createService()" #serviceNgForm="ngForm">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic"
-              ><mat-label>Nome</mat-label
-              ><input
-                matInput
-                #materialField1="ngModel"
-                name="serviceName"
-                [(ngModel)]="serviceForm.name"
-                required
-                maxlength="200"
-              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-            >
-            <mat-form-field appearance="outline" subscriptSizing="dynamic"
-              ><mat-label>Categoria</mat-label
-              ><input
-                matInput
-                #materialField2="ngModel"
-                name="serviceCategory"
-                [(ngModel)]="serviceForm.category"
-                required
-                maxlength="100"
-              /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-            >
-            <label class="field"
-              >Duração (min)<app-search-select
-                name="serviceDuration"
-                [(ngModel)]="serviceForm.durationMinutes"
-                label="Duração"
-                [options]="durationOptions"
-                required
-            /></label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Valor (R$)</mat-label>
+          <form class="service-fields" (ngSubmit)="createService()" #serviceNgForm="ngForm">
+            <label class="compact-field name">
+              <span>Nome</span>
               <input
-                matInput
-                type="number"
-                name="servicePrice"
+                [(ngModel)]="serviceForm.name"
+                name="serviceName"
+                maxlength="200"
+                required
+                #nameField="ngModel"
+              />
+              @if (nameField.invalid && nameField.touched) {
+                <small role="alert">Preencha este campo.</small>
+              }
+            </label>
+            <label class="compact-field category">
+              <span>Categoria</span>
+              <input
+                [(ngModel)]="serviceForm.category"
+                name="serviceCategory"
+                maxlength="100"
+                required
+                #categoryField="ngModel"
+              />
+              @if (categoryField.invalid && categoryField.touched) {
+                <small role="alert">Preencha este campo.</small>
+              }
+            </label>
+            <label class="compact-field">
+              <span>Duração</span>
+              <select
+                [(ngModel)]="serviceForm.durationMinutes"
+                name="serviceDurationMinutes"
+                required
+              >
+                @for (option of durationOptions; track option.value) {
+                  <option [ngValue]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="compact-field">
+              <span>Valor (R$)</span>
+              <input
                 [(ngModel)]="serviceForm.price"
+                name="servicePrice"
+                type="number"
                 min="0"
                 max="999999.99"
                 step="0.01"
                 required
+                #priceField="ngModel"
               />
-              <mat-error>Informe um valor válido, maior ou igual a zero.</mat-error>
-            </mat-form-field>
-            <button matButton class="button" [disabled]="serviceNgForm.invalid || saving()">
+              @if (priceField.invalid && priceField.touched) {
+                <small role="alert">Informe um valor entre 0 e 999.999,99.</small>
+              }</label
+            ><button matButton class="button" [disabled]="serviceNgForm.invalid || saving()">
               <app-button-loading
                 [busy]="saving() && savingAction() === 'create'"
                 label="Criar serviço"
@@ -108,7 +117,7 @@
             <h2>{{ category }}</h2>
             <div class="catalog-list">
               @for (s of inCategory(category); track s.id) {
-                <div class="catalog-row">
+                <div class="catalog-row" [class.editable]="tenant.admin()">
                   <div class="catalog-name">
                     <span class="catalog-symbol">✧</span>
                     <div>
@@ -116,47 +125,67 @@
                     </div>
                   </div>
                   @if (tenant.admin()) {
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>Valor (R$)</mat-label>
-                      <input
-                        matInput
-                        type="number"
-                        [ngModel]="draft(s).price ?? 0"
-                        (ngModelChange)="changeService(s.id, 'price', $event)"
-                        min="0"
-                        max="999999.99"
-                        step="0.01"
-                        required
-                      />
-                      <mat-error>Informe um valor válido, maior ou igual a zero.</mat-error>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic"
-                      ><mat-label>Nome</mat-label
-                      ><input
-                        matInput
-                        #materialField3="ngModel"
-                        [ngModel]="draft(s).name"
-                        (ngModelChange)="changeService(s.id, 'name', $event)"
-                        maxlength="200"
-                      /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-                    >
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic"
-                      ><mat-label>Categoria</mat-label
-                      ><input
-                        matInput
-                        #materialField4="ngModel"
-                        [ngModel]="draft(s).category"
-                        (ngModelChange)="changeService(s.id, 'category', $event)"
-                        maxlength="100"
-                      /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-                    >
-                    <label class="field duration-field"
-                      >Duração (min)<app-search-select
-                        [ngModel]="draft(s).durationMinutes"
-                        (ngModelChange)="changeService(s.id, 'durationMinutes', $event)"
-                        label="Duração"
-                        [options]="durationOptions" /></label
-                    ><label class="checkbox"
+                    <div class="service-fields" ngForm #editForm="ngForm">
+                      <label class="compact-field name">
+                        <span>Nome</span>
+                        <input
+                          name="name"
+                          [ngModel]="draft(s).name"
+                          (ngModelChange)="changeService(s.id, 'name', $event)"
+                          maxlength="200"
+                          required
+                          #nameField="ngModel"
+                        />
+                        @if (nameField.invalid && nameField.touched) {
+                          <small role="alert">Preencha este campo.</small>
+                        }
+                      </label>
+                      <label class="compact-field category">
+                        <span>Categoria</span>
+                        <input
+                          name="category"
+                          [ngModel]="draft(s).category"
+                          (ngModelChange)="changeService(s.id, 'category', $event)"
+                          maxlength="100"
+                          required
+                          #categoryField="ngModel"
+                        />
+                        @if (categoryField.invalid && categoryField.touched) {
+                          <small role="alert">Preencha este campo.</small>
+                        }
+                      </label>
+                      <label class="compact-field">
+                        <span>Duração</span>
+                        <select
+                          name="durationMinutes"
+                          [ngModel]="draft(s).durationMinutes"
+                          (ngModelChange)="changeService(s.id, 'durationMinutes', $event)"
+                          required
+                        >
+                          @for (option of durationOptions; track option.value) {
+                            <option [ngValue]="option.value">{{ option.label }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label class="compact-field">
+                        <span>Valor (R$)</span>
+                        <input
+                          name="price"
+                          [ngModel]="draft(s).price ?? 0"
+                          (ngModelChange)="changeService(s.id, 'price', $event)"
+                          type="number"
+                          min="0"
+                          max="999999.99"
+                          step="0.01"
+                          required
+                          #priceField="ngModel"
+                        />
+                        @if (priceField.invalid && priceField.touched) {
+                          <small role="alert">Informe um valor entre 0 e 999.999,99.</small>
+                        }
+                      </label>
+                    </div>
+                    <label class="checkbox"
                       ><input
                         type="checkbox"
                         [ngModel]="draft(s).active"
@@ -165,7 +194,7 @@
                     ><button
                       matButton
                       class="button button-small button-outline"
-                      [disabled]="saving()"
+                      [disabled]="editForm.invalid || saving()"
                       (click)="save(s)"
                     >
                       <app-button-loading
@@ -205,50 +234,29 @@
               ><input name="recurring" type="checkbox" [(ngModel)]="blockForm.recurring" />Repetir
               semanalmente</label
             >
-            <div class="form-grid">
+            <div class="block-fields">
               @if (blockForm.recurring) {
-                <label class="field"
-                  >Dia da semana<app-search-select
-                    name="day"
-                    [(ngModel)]="blockForm.day"
-                    label="Dia da semana"
-                    [options]="dayOptions"
-                /></label>
+                <label class="compact-field"
+                  ><span>Dia da semana</span>
+                  <select name="day" [(ngModel)]="blockForm.day">
+                    @for (option of dayOptions; track option.value) {
+                      <option [ngValue]="option.value">{{ option.label }}</option>
+                    }
+                  </select></label
+                >
               } @else {
-                <mat-form-field appearance="outline" subscriptSizing="dynamic"
-                  ><mat-label>Data</mat-label
-                  ><input
-                    matInput
-                    #materialField5="ngModel"
-                    type="date"
-                    name="date"
-                    [(ngModel)]="blockForm.date"
-                    required
-                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-                >
+                <label class="compact-field"
+                  ><span>Data</span
+                  ><input type="date" name="date" [(ngModel)]="blockForm.date" required
+                /></label>
               }
-              <div class="row">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic"
-                  ><mat-label>Das</mat-label
-                  ><input
-                    matInput
-                    #materialField6="ngModel"
-                    type="time"
-                    name="start"
-                    [(ngModel)]="blockForm.start"
-                    required
-                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-                ><mat-form-field appearance="outline" subscriptSizing="dynamic"
-                  ><mat-label>Até</mat-label
-                  ><input
-                    matInput
-                    #materialField7="ngModel"
-                    type="time"
-                    name="end"
-                    [(ngModel)]="blockForm.end"
-                    required
-                  /><mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
-                >
+              <div class="compact-field">
+                <span>Das</span
+                ><app-time-select label="Início do bloqueio" [(value)]="blockForm.start" />
+              </div>
+              <div class="compact-field">
+                <span>Até</span
+                ><app-time-select label="Fim do bloqueio" [(value)]="blockForm.end" />
               </div>
             </div>
             <button

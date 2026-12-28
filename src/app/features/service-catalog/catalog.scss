@@ -1,18 +1,48 @@
+.panel {
+  container-type: inline-size;
+  min-width: 0;
+}
+.service-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 132px 136px;
+  align-items: start;
+  min-width: 0;
+  gap: 10px;
+}
+form.service-fields {
+  margin-bottom: 12px;
+}
+.service-fields .button {
+  justify-self: start;
+}
 .catalog-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
-  min-height: 100px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 14px 0;
   border-top: 1px solid var(--border);
-  padding: 18px 0;
+}
+.catalog-row.editable .catalog-name {
+  flex-basis: 100%;
+}
+.catalog-row .service-fields {
+  flex: 1 1 680px;
+  min-width: 0;
+}
+.catalog-row .button {
+  order: 1;
+  margin-left: auto;
+}
+.catalog-name strong {
+  overflow-wrap: anywhere;
 }
 .catalog-name {
   display: flex;
   align-items: center;
   gap: 14px;
   flex: 1;
-  min-width: 180px;
+  min-width: min(180px, 100%);
 }
 .catalog-symbol {
   display: grid;
@@ -33,48 +63,53 @@
   color: var(--muted);
   margin-top: 7px;
 }
-.duration-field {
-  width: 105px;
-  font-size: 12px;
-}
-.duration-field input {
-  padding: 8px 10px;
-  min-height: 38px;
-}
+
 .block-form {
   margin-top: 24px;
 }
-.block-form .form-grid {
-  max-width: 720px;
-  margin: 16px 0 24px;
+.block-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+.block-fields > :first-child {
+  width: 174px;
 }
 .block-row {
   padding: 16px 0;
   border-bottom: 1px solid var(--border);
   font-size: 14px;
 }
-@media (max-width: 650px) {
-  .catalog-row {
-    gap: 16px;
-    flex-wrap: wrap;
+@container (min-width: 830px) {
+  form.service-fields {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 132px 136px auto;
   }
-  .catalog-name {
+  form.service-fields .button {
+    margin-top: 13px;
+  }
+}
+@container (max-width: 680px) {
+  .service-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalog-row .service-fields {
     flex-basis: 100%;
   }
+}
+@container (max-width: 460px) {
+  .service-fields .name,
+  .service-fields .category,
+  .block-fields > :first-child {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
   .catalog-row .button {
-    margin-left: auto;
+    margin-left: 0;
   }
 }
-
-.form-grid,
-.catalog-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
-}
-
-.duration-field {
-  width: 100%;
-  font-size: 14px;
+@container (max-width: 270px) {
+  .service-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -1,6 +1,6 @@
 import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { MATERIAL } from '../../shared/ui/material';
-import { SearchSelect } from '../../shared/ui/search-select';
+import { TimeSelect } from '../../shared/ui/time-select';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, Subscription } from 'rxjs';
@@ -8,11 +8,11 @@ import { FeedbackService } from '../../core/http/feedback.service';
 import { Block, Service } from '../../core/models';
 import { TenantService } from '../../core/tenant.service';
 import { WorkspaceNav } from '../../shared/ui/workspace-nav';
-import { localDate, minuteLabel, toMinute } from '../../shared/time';
+import { localDate, minuteLabel } from '../../shared/time';
 import { CatalogService } from './catalog.service';
 @Component({
   selector: 'app-catalog',
-  imports: [Skeleton, ButtonLoading, ...MATERIAL, SearchSelect, FormsModule, WorkspaceNav],
+  imports: [Skeleton, ButtonLoading, ...MATERIAL, TimeSelect, FormsModule, WorkspaceNav],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })
@@ -47,7 +47,7 @@ export class Catalog {
     'Sexta-feira',
     'Sábado',
   ];
-  blockForm = { recurring: false, date: localDate(), day: 2, start: '14:00', end: '16:00' };
+  blockForm = { recurring: false, date: localDate(), day: 2, start: 14 * 60, end: 16 * 60 };
   serviceForm = { name: '', category: '', durationMinutes: 20, price: 0 };
   private requests = new Subscription();
   constructor() {
@@ -204,8 +204,8 @@ export class Catalog {
       .block(this.tenant.id(), {
         date: f.recurring ? null : f.date,
         dayOfWeek: f.recurring ? Number(f.day) : null,
-        startMinute: toMinute(f.start),
-        endMinute: toMinute(f.end),
+        startMinute: f.start,
+        endMinute: f.end,
       })
       .pipe(
         finalize(() => {

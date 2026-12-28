@@ -134,16 +134,6 @@
             #datePicker
           /><mat-error>Escolha uma data válida.</mat-error></mat-form-field
         >
-        <app-search-select
-          name="duration"
-          label="Duração"
-          [options]="durations"
-          [(ngModel)]="form.durationMinutes"
-          (ngModelChange)="loadSlots()"
-          required
-        />
-      </div>
-      <div class="two-fields">
         <mat-form-field appearance="outline">
           <mat-label>Hora</mat-label>
           <input
@@ -169,10 +159,24 @@
             loadingSlots() ? 'Consultando horários…' : 'Escolha um horário oferecido na lista.'
           }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Valor (R$)</mat-label
-          ><input
-            matInput
+      </div>
+      <div class="service-values">
+        <label class="compact-field">
+          <span>Duração</span>
+          <select
+            name="duration"
+            [(ngModel)]="form.durationMinutes"
+            (ngModelChange)="loadSlots()"
+            required
+          >
+            @for (duration of durations; track duration.value) {
+              <option [ngValue]="duration.value">{{ duration.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="compact-field">
+          <span>Valor (R$)</span>
+          <input
             name="price"
             type="number"
             [(ngModel)]="form.price"
@@ -180,8 +184,12 @@
             max="999999.99"
             step="0.01"
             required
-          /><mat-error>Informe um valor válido.</mat-error></mat-form-field
-        >
+            #priceField="ngModel"
+          />
+          @if (priceField.invalid && priceField.touched) {
+            <small role="alert">Informe um valor válido.</small>
+          }
+        </label>
       </div>
       <p class="muted">Os ajustes de valor e duração valem somente para este atendimento.</p>
       @if (timeText() && !startsAt() && !loadingSlots()) {
