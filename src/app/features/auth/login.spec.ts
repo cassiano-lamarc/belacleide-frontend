@@ -12,6 +12,7 @@ describe('Google login', () => {
   const originalClientId = environment.googleClientId;
   afterEach(() => {
     environment.googleClientId = originalClientId;
+    vi.restoreAllMocks();
     delete window.google;
     TestBed.inject(HttpTestingController).verify();
   });
@@ -25,12 +26,13 @@ describe('Google login', () => {
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('Google Client ID');
+    expect(TestBed.inject(FeedbackService).error()).toContain('Google Client ID');
   });
 
   function setupGoogle() {
     environment.googleClientId = 'test.apps.googleusercontent.com';
     let callback!: (response: { credential: string }) => void;
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(272);
     const renderButton = vi.fn();
     window.google = {
       accounts: {
@@ -55,13 +57,31 @@ describe('Google login', () => {
     const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
-    expect(renderButton).toHaveBeenCalledOnce();
+    const host = fixture.nativeElement.querySelector('.google-button');
+    expect(fixture.nativeElement.textContent.trim()).toMatch(/^bc✦\s*Bela Cleide$/);
+    expect(renderButton).toHaveBeenCalledWith(
+      host,
+      expect.objectContaining({
+        text: 'continue_with',
+        width: 272,
+        locale: 'pt-BR',
+      }),
+    );
     return { callback, fixture, navigation, http: TestBed.inject(HttpTestingController) };
   }
+
+  it('leaves login available when Google returns no credential', () => {
+    const { callback, fixture, http } = setupGoogle();
+    callback({ credential: '' });
+    expect(fixture.componentInstance.busy()).toBe(false);
+    expect(TestBed.inject(FeedbackService).error()).toContain('credencial');
+    http.expectNone(environment.apiUrl + '/auth/google');
+  });
 
   it('exchanges the Google credential, loads identity with the API token and navigates', () => {
     const { callback, http, navigation } = setupGoogle();
     callback({ credential: 'google-id-token' });
+    callback({ credential: 'duplicate' });
     const login = http.expectOne(environment.apiUrl + '/auth/google');
     expect(login.request.body).toEqual({ idToken: 'google-id-token', area: 'cliente' });
     expect(login.request.withCredentials).toBe(true);

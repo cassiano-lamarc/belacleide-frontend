@@ -7,10 +7,10 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 132px 136px;
   align-items: start;
   min-width: 0;
-  gap: 10px;
+  gap: var(--space-1);
 }
 form.service-fields {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
 }
 .service-fields .button {
   justify-self: start;
@@ -19,8 +19,8 @@ form.service-fields {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 14px 0;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--border);
 }
 .catalog-row.editable .catalog-name {
@@ -36,7 +36,7 @@ form.service-fields {
 .catalog-name {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-2);
   flex: 1;
   min-width: min(180px, 100%);
 }
@@ -47,42 +47,46 @@ form.service-fields {
   height: 42px;
   background: var(--lavender);
   color: var(--plum);
-  border-radius: 12px;
-  font-size: 26px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+  line-height: var(--line-lg);
 }
 .catalog-name strong {
-  font-size: 15px;
+  font-size: var(--text-md);
+  line-height: var(--line-md);
 }
 .catalog-name small {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  line-height: var(--line-xs);
   color: var(--muted);
-  margin-top: 7px;
+  margin-top: var(--space-1);
 }
 
 .block-form {
-  margin-top: 24px;
+  margin-top: var(--space-3);
 }
 .block-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 0 16px;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-2);
 }
 .block-fields > :first-child {
   width: 174px;
 }
 .block-row {
-  padding: 16px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 @container (min-width: 830px) {
   form.service-fields {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 132px 136px auto;
   }
   form.service-fields .button {
-    margin-top: 13px;
+    margin-top: var(--space-2);
   }
 }
 @container (max-width: 680px) {

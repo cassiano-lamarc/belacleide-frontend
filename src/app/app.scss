@@ -4,55 +4,21 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 5%;
-  gap: 24px;
+  gap: var(--space-3);
   background: white;
   border-bottom: 1px solid var(--border);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink);
-  text-decoration: none;
-  font-family: var(--font);
-  font-size: 25px;
-  white-space: nowrap;
-}
-.brand small {
-  display: block;
-  font: 12px var(--font);
-  letter-spacing: 2px;
-  margin-top: 6px;
-  color: var(--muted);
-}
-.brand-mark {
-  display: grid;
-  place-items: center;
-  background: var(--plum);
-  color: white;
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  font-size: 28px;
-  position: relative;
-}
-.brand-mark span {
-  position: absolute;
-  right: 4px;
-  top: 0;
-  font: 14px var(--font);
-  color: #e7be97;
 }
 nav {
   display: flex;
   height: 100%;
-  gap: 30px;
+  gap: var(--space-3);
   align-items: center;
 }
 nav a {
   color: var(--muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
   height: 100%;
   display: flex;
   align-items: center;
@@ -61,19 +27,21 @@ nav a {
 nav a.active {
   color: var(--plum);
   border-bottom-color: var(--plum);
-  font-weight: 650;
+  font-weight: 700;
 }
 .account {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-1);
 }
 .account-name {
   max-width: 15vw;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .avatar {
   display: grid;
@@ -90,16 +58,17 @@ main {
 footer {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  padding: 30px 5%;
+  padding: var(--space-4) 5%;
   background: white;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .footer-brand {
-  font: 22px var(--font);
+  font: var(--text-lg)/var(--line-lg) var(--font);
   color: var(--ink);
   text-decoration: none;
 }
@@ -119,15 +88,16 @@ footer small {
   width: 600px;
   display: flex;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px 20px;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px #29152f22;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
 }
 .toast button {
   border: 0;
   background: transparent;
-  font-size: 24px;
+  font-size: var(--text-lg);
+  line-height: var(--line-lg);
   color: inherit;
   cursor: pointer;
 }
@@ -146,28 +116,31 @@ footer small {
     height: auto;
     min-height: 84px;
     flex-wrap: wrap;
-    padding: 18px 5%;
-    gap: 16px;
+    padding: var(--space-2) 5%;
+    gap: var(--space-2);
   }
   .brand {
-    font-size: 22px;
+    font-size: var(--text-lg);
+    line-height: var(--line-lg);
   }
   nav {
+    max-width: 100%;
     order: 3;
     width: 100%;
-    gap: 22px;
+    gap: var(--space-3);
     overflow: auto;
   }
   nav a {
-    padding: 10px 0;
+    padding: var(--space-1) 0;
     white-space: nowrap;
   }
   .account-name {
     display: none;
   }
   .account .button {
-    font-size: 12px;
-    padding: 10px;
+    font-size: var(--text-sm);
+    line-height: var(--line-sm);
+    padding: var(--space-1);
   }
   footer small {
     margin-left: 0;
@@ -182,7 +155,7 @@ footer small {
   max-height: calc(100dvh - 32px - env(safe-area-inset-top));
   overflow-y: auto;
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
 }
 .toast-stack .toast {
   position: static;
@@ -191,8 +164,8 @@ footer small {
   max-width: none;
   align-items: center;
   overflow-wrap: anywhere;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
 }
 
 .toast-stack mat-icon {
@@ -211,4 +184,14 @@ footer small {
   background: var(--lavender);
   color: var(--plum);
   border: 1px solid var(--border);
+}
+
+:host:has(main > app-login) {
+  .site-header,
+  footer {
+    display: none;
+  }
+  main {
+    min-height: 0;
+  }
 }

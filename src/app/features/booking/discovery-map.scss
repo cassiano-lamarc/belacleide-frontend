@@ -3,9 +3,9 @@
   isolation: isolate;
   height: clamp(320px, 46vh, 520px);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  margin: 12px 0;
+  margin: var(--space-2) 0;
 }
 .discovery-map .map-canvas {
   height: 100%;
@@ -14,25 +14,26 @@
 .discovery-map .map-labels {
   position: absolute;
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
   max-height: 124px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px #351b3826;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
 }
 .discovery-map .map-labels button {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--space-1);
+  padding: var(--space-1);
   text-align: left;
   background: white;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--plum);
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
   font-weight: 600;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -48,5 +49,6 @@
 }
 .discovery-map .leaflet-control-attribution {
   max-width: 100%;
-  font-size: 10px;
+  font-size: var(--text-xs);
+  line-height: var(--line-xs);
 }

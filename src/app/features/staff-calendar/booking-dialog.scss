@@ -7,22 +7,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 16px;
+  padding-right: var(--space-2);
 }
 h2 {
-  font-size: 22px;
+  font-size: var(--text-lg);
+  line-height: var(--line-lg);
 }
 .dialog-form {
   display: grid;
-  gap: 16px;
-  padding-top: 8px;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
 }
 .two-fields,
 .customer-line {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start;
-  gap: 16px;
+  gap: var(--space-2);
 }
 .customer-line {
   grid-template-columns: 1fr auto;
@@ -33,12 +34,12 @@ mat-form-field {
 }
 .detail-list {
   display: grid;
-  gap: 16px;
+  gap: var(--space-2);
 }
 .detail-list div {
   display: grid;
   grid-template-columns: 120px 1fr;
-  gap: 12px;
+  gap: var(--space-2);
 }
 dt {
   color: var(--muted);
@@ -48,21 +49,22 @@ dd {
   font-weight: 600;
 }
 .form-message {
-  padding: 12px;
-  border-radius: 8px;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
   background: var(--lavender);
 }
 @media (max-width: 600px) {
   .two-fields,
   .customer-line {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: var(--space-2);
   }
   .customer-line button {
     justify-self: start;
   }
   h2 {
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--line-lg);
   }
 }
 
@@ -70,5 +72,5 @@ dd {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   max-width: 280px;
-  gap: 10px;
+  gap: var(--space-1);
 }

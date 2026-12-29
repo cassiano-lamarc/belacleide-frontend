@@ -1,5 +1,4 @@
 import { Spinner } from '../../shared/ui/loading';
-import { MATERIAL } from '../../shared/ui/material';
 import {
   AfterViewInit,
   Component,
@@ -35,7 +34,7 @@ declare global {
 }
 @Component({
   selector: 'app-login',
-  imports: [Spinner, ...MATERIAL, RouterLink],
+  imports: [Spinner, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -69,7 +68,13 @@ export class Login implements AfterViewInit {
         .subscribe({ next: () => this.resume(), error: () => {} });
       return;
     }
-    if (!this.configured) return;
+    if (!this.configured) {
+      queueMicrotask(() => {
+        if (!this.destroyRef.destroyed)
+          this.feedback.fail('Login indisponível. Google Client ID não configurado.');
+      });
+      return;
+    }
     if (window.google) {
       this.render();
       return;
@@ -147,13 +152,27 @@ export class Login implements AfterViewInit {
             });
         }),
     });
-    if (this.googleButton())
-      window.google?.accounts.id.renderButton(this.googleButton()!.nativeElement, {
+    const host = this.googleButton()?.nativeElement;
+    if (!host) return;
+    let width = 0;
+    const draw = () => {
+      const next = Math.min(host.clientWidth, 360);
+      if (next === width || !next || this.busy()) return;
+      width = next;
+      host.replaceChildren();
+      window.google?.accounts.id.renderButton(host, {
         theme: 'outline',
         size: 'large',
         locale: 'pt-BR',
         text: 'continue_with',
-        width: 300,
+        width,
       });
+    };
+    draw();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(draw);
+      observer.observe(host);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    }
   }
 }

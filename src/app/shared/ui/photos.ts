@@ -30,13 +30,14 @@ const url = (tenant: string, id: string, small = true) =>
         overflow: hidden;
         background: #f2eaf2;
         color: #784968;
-        margin-right: 6px;
+        margin-right: var(--space-half);
         flex: none;
       }
       img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
+        background: var(--surface);
       }
       mat-icon {
         width: 75%;
@@ -83,7 +84,7 @@ export class Avatar {
   template: `
     @if (ids()[index()]; as id) {
       <button type="button" class="hero" aria-label="Ampliar foto" (click)="zoom.showModal()">
-        <img [src]="url(tenant(), id, false)" alt="Foto do estabelecimento" loading="lazy" />
+        <img [src]="url(tenant(), id, false)" alt="Foto do estabelecimento" (error)="discard(id)" />
       </button>
       <div class="strip">
         @for (photo of ids(); track photo) {
@@ -92,12 +93,18 @@ export class Avatar {
             [attr.aria-pressed]="index() === $index"
             (click)="index.set($index)"
           >
-            <img loading="lazy" [src]="url(tenant(), photo)" [alt]="'Foto ' + ($index + 1)" />
+            <img
+              loading="lazy"
+              (error)="useOriginal(thumbnail, photo)"
+              #thumbnail
+              [src]="url(tenant(), photo)"
+              [alt]="'Foto ' + ($index + 1)"
+            />
           </button>
         }
       </div>
       <dialog #zoom>
-        <img [src]="url(tenant(), id, false)" alt="Foto ampliada" />
+        <img [src]="url(tenant(), id, false)" alt="Foto ampliada" (error)="discard(id)" />
         <div>
           <button matButton type="button" (click)="move(-1)">Anterior</button>
           <button matButton type="button" (click)="zoom.close()">Fechar</button>
@@ -121,7 +128,7 @@ export class Avatar {
       .empty {
         background: #f4edf3;
         border: 0;
-        border-radius: 14px;
+        border-radius: var(--radius-md);
         overflow: hidden;
         padding: 0;
         cursor: pointer;
@@ -135,35 +142,43 @@ export class Avatar {
       }
       img {
         display: block;
-        object-fit: cover;
+        object-fit: contain;
+        background: var(--surface);
         width: 100%;
+        aspect-ratio: 16 / 9;
         height: clamp(160px, 32vw, 360px);
       }
       .strip {
         display: flex;
-        gap: 8px;
+        gap: var(--space-1);
         overflow: auto;
-        padding: 8px 0;
+        padding: var(--space-1) 0;
       }
       .strip button {
         flex: none;
       }
       .strip img {
         width: 72px;
-        height: 58px;
+        height: 56px;
       }
       [aria-pressed='true'] {
         outline: 3px solid currentColor;
         outline-offset: -3px;
       }
       dialog {
-        padding: 8px;
+        padding: var(--space-1);
         border: 0;
-        border-radius: 16px;
+        border-radius: var(--radius-md);
         text-align: center;
+      }
+      dialog > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
       }
       dialog img {
         width: 86vw;
+        max-width: 100%;
         height: 75dvh;
         object-fit: contain;
       }
@@ -189,6 +204,14 @@ export class Gallery {
         .subscribe({ next: (ids) => this.ids.set(ids), error: () => {} });
       cleanup(() => sub.unsubscribe());
     });
+  }
+  useOriginal(image: HTMLImageElement, id: string) {
+    const original = this.url(this.tenant(), id, false);
+    if (image.getAttribute('src') !== original) image.src = original;
+  }
+  discard(id: string) {
+    this.ids.update((ids) => ids.filter((photo) => photo !== id));
+    this.index.set(Math.min(this.index(), Math.max(0, this.ids().length - 1)));
   }
   swipe(e: TouchEvent) {
     const distance = this.start - e.changedTouches[0].clientX;
@@ -237,7 +260,11 @@ export class Gallery {
         @for (id of ids(); track id; let i = $index) {
           <article>
             @if (tenant()) {
-              <img [src]="url(tenant(), id, !$first)" [alt]="$first ? 'Capa' : 'Foto ' + (i + 1)" />
+              <img
+                loading="lazy"
+                [src]="url(tenant(), id, !$first)"
+                [alt]="$first ? 'Capa' : 'Foto ' + (i + 1)"
+              />
               @if (!$first) {
                 <button type="button" matButton (click)="move(i, 0)">Definir como capa</button>
                 <button type="button" matButton [disabled]="i <= 1" (click)="move(i, i - 1)">
@@ -283,7 +310,7 @@ export class Gallery {
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-        gap: 12px;
+        gap: var(--space-2);
       }
       article:first-child {
         grid-column: 1/-1;
@@ -291,12 +318,13 @@ export class Gallery {
       img {
         display: block;
         width: 100%;
-        height: 145px;
-        object-fit: cover;
-        border-radius: 14px;
+        height: 144px;
+        object-fit: contain;
+        background: var(--surface);
+        border-radius: var(--radius-md);
       }
       article:first-child img {
-        height: 230px;
+        height: 232px;
       }
       .preview {
         object-fit: contain;

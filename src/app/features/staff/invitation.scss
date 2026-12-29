@@ -1,21 +1,22 @@
 .invitation-card {
   max-width: 600px;
-  margin: 32px auto;
-  padding: 48px;
+  margin: var(--space-4) auto;
+  padding: var(--space-6);
   text-align: center;
 }
 .invitation-symbol {
   font-size: 56px;
   color: #b494bf;
   display: block;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
 }
 .invitation-card h1 {
-  font-size: 36px;
+  font-size: var(--text-lg);
+  line-height: var(--line-lg);
 }
 .invitation-card p {
   line-height: 1.8;
 }
 .invitation-card .button {
-  margin-top: 18px;
+  margin-top: var(--space-2);
 }

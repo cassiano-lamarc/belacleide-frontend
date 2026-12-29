@@ -1,18 +1,18 @@
 .page-heading {
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
 }
 .page-heading h1 {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-half);
 }
 .page-heading p:last-child {
   margin: 0;
 }
 .next-appointment {
   display: flex;
-  gap: 18px;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
   border-left: 4px solid var(--plum);
   background: #f7f2f9;
 }
@@ -21,19 +21,20 @@
   margin: 0;
 }
 .next-appointment h2 {
-  margin: 6px 0;
-  font-size: 22px;
+  margin: var(--space-half) 0;
+  font-size: var(--text-lg);
+  line-height: var(--line-lg);
 }
 .next-icon {
-  padding: 16px;
-  border-radius: 16px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--lavender);
   color: var(--plum);
 }
 .agenda-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -47,9 +48,10 @@
 .agenda-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
-  margin: 20px 0;
-  font-size: 13px;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
   color: var(--muted);
 }
 .agenda-legend span::before {
@@ -58,8 +60,8 @@
   width: 10px;
   height: 10px;
   border: 1px solid var(--border);
-  border-radius: 3px;
-  margin-right: 6px;
+  border-radius: var(--radius-sm);
+  margin-right: var(--space-half);
 }
 .agenda-legend .busy::before {
   background: #e5d5ed;
@@ -71,7 +73,7 @@
   overflow: auto;
   max-height: 70vh;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 .day-grid {
   border-collapse: separate;
@@ -87,7 +89,7 @@
   text-align: left;
 }
 .day-grid thead th {
-  padding: 14px;
+  padding: var(--space-2);
   background: #fcfafd;
   position: sticky;
   top: 0;
@@ -97,15 +99,16 @@
   width: 84px;
 }
 .day-grid tbody th {
-  padding: 8px 12px;
+  padding: var(--space-1) var(--space-2);
   vertical-align: top;
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
   font-weight: 500;
   color: var(--muted);
 }
 .day-grid small {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--space-half);
   font-weight: 400;
 }
 .day-grid td {
@@ -118,7 +121,7 @@
   width: 100%;
   min-height: 54px;
   height: 100%;
-  padding: 8px 12px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   text-align: left;
   color: var(--ink);
@@ -128,7 +131,7 @@
 .booking-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
   overflow-wrap: anywhere;
 }
 .booking-actions > button {
@@ -148,7 +151,8 @@
 .grid-booking span,
 .grid-booking small {
   display: block;
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .occupied {
   background: #f0e5f5;
@@ -158,7 +162,7 @@
 }
 .off-label {
   display: block;
-  padding: 12px;
+  padding: var(--space-2);
   text-align: center;
   color: #999;
 }
@@ -167,7 +171,8 @@
   align-items: center;
   justify-content: space-between;
   color: #6c6271;
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .free-slot mat-icon {
   width: 16px;
@@ -183,7 +188,8 @@
 }
 .continued {
   color: #8a7392;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  line-height: var(--line-xs);
 }
 .filtered {
   opacity: 0.25;
@@ -201,18 +207,19 @@
 @media (max-width: 700px) {
   .page-heading {
     align-items: flex-start;
-    gap: 16px;
+    gap: var(--space-2);
     flex-direction: column;
   }
   .next-appointment {
-    padding: 16px;
-    gap: 12px;
+    padding: var(--space-2);
+    gap: var(--space-2);
   }
   .next-appointment h2 {
-    font-size: 19px;
+    font-size: var(--text-lg);
+    line-height: var(--line-lg);
   }
   .next-icon {
-    padding: 10px;
+    padding: var(--space-1);
   }
   .desktop-agenda,
   .agenda-legend {
@@ -230,11 +237,11 @@
   }
   .mobile-appointment {
     display: flex;
-    gap: 8px;
+    gap: var(--space-1);
     flex-wrap: wrap;
     width: 100%;
     align-items: flex-start;
-    padding: 18px 0;
+    padding: var(--space-2) 0;
     background: transparent;
     border: 0;
     border-bottom: 1px solid var(--border);
@@ -244,38 +251,41 @@
     flex: 1;
     min-width: 0;
     display: grid;
-    gap: 8px;
+    gap: var(--space-1);
   }
   .mobile-appointment small {
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--line-sm);
     color: var(--muted);
   }
   .mobile-appointment .badge {
     max-width: 100%;
     white-space: normal;
-    padding: 5px;
-    font-size: 11px;
+    padding: var(--space-half);
+    font-size: var(--text-xs);
+    line-height: var(--line-xs);
   }
   .appointment-time {
     color: var(--plum);
   }
 }
 .notices-panel {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
 }
 .notice-row {
-  padding: 12px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
 }
 .notice-row p {
-  margin: 4px 0 0;
+  margin: var(--space-half) 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .cancelled-list {
-  margin-top: 20px;
+  margin-top: var(--space-3);
 }
 .cancelled-list button {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--space-1);
 }

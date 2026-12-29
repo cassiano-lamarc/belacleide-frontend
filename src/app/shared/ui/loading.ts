@@ -16,10 +16,11 @@ import { Component, computed, input } from '@angular/core';
       .spinner-status {
         display: grid;
         justify-items: center;
-        gap: 14px;
-        padding: 28px 12px;
+        gap: var(--space-2);
+        padding: var(--space-4) var(--space-2);
         color: var(--plum);
-        font-size: 14px;
+        font-size: var(--text-sm);
+        line-height: var(--line-sm);
         text-align: center;
       }
       .bc-spinner {
@@ -57,7 +58,7 @@ export class Spinner {
         width: 42%;
         height: 100%;
         background: var(--plum);
-        border-radius: 5px;
+        border-radius: var(--radius-sm);
         animation: bc-progress 1.3s ease-in-out infinite;
       }
       @keyframes bc-reveal {
@@ -114,40 +115,40 @@ export class LoadingBar {
       .skeleton-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
+        gap: var(--space-2);
       }
       .skeleton-grid.rows {
         grid-template-columns: 1fr;
-        gap: 8px;
+        gap: var(--space-1);
       }
       .skeleton-card {
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 16px;
+        gap: var(--space-2);
+        padding: var(--space-2);
         background: #fff;
         border: 1px solid var(--border);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         min-width: 0;
       }
       .rows .skeleton-card {
-        padding: 11px 14px;
+        padding: var(--space-1) var(--space-2);
       }
       .shape {
         display: block;
-        border-radius: 5px;
+        border-radius: var(--radius-sm);
         background: #eee8f0;
         animation: bc-pulse 1.5s ease-in-out infinite alternate;
       }
       .icon {
         width: 42px;
         height: 44px;
-        border-radius: 10px;
+        border-radius: var(--radius-sm);
         flex-shrink: 0;
       }
       .lines {
         display: grid;
-        gap: 7px;
+        gap: var(--space-1);
         flex: 1;
       }
       .short {
@@ -208,7 +209,7 @@ export class Skeleton {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: var(--space-1);
       }
       .bc-spinner {
         width: 16px;
@@ -238,16 +239,24 @@ export class ButtonLoading {
         display: grid;
         place-items: center;
         background: #30263566;
-        backdrop-filter: blur(3px);
-        padding: 20px;
+
+        padding: var(--space-3);
+      }
+      @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+        .loading-backdrop .loading-panel {
+          background: var(--glass-bg);
+          border-color: var(--glass-border);
+          -webkit-backdrop-filter: blur(var(--glass-blur));
+          backdrop-filter: blur(var(--glass-blur));
+        }
       }
       .loading-panel {
         background: white;
         border: 1px solid var(--border);
-        border-radius: 16px;
-        box-shadow: 0 12px 48px #30263535;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-raised);
         width: min(100%, 320px);
-        padding: 12px;
+        padding: var(--space-2);
       }
     `,
   ],

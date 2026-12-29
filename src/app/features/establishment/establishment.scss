@@ -4,7 +4,7 @@
   align-items: center;
   min-height: calc(100dvh - 160px);
   justify-content: center;
-  gap: 24px;
+  gap: var(--space-3);
   text-align: center;
 }
 .registering .page-heading {
@@ -18,14 +18,14 @@
   width: min(100%, 560px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-2);
 }
 .onboarding > * {
   margin: 0;
 }
 .onboarding .form-grid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-2);
 }
 .onboarding .row {
   justify-content: center;
@@ -37,7 +37,7 @@
 .establishment-card {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-3);
 }
 .establishment-mark {
   display: grid;
@@ -46,14 +46,14 @@
   height: 80px;
   background: var(--lavender);
   color: var(--plum);
-  border-radius: 20px;
-  font: 42px var(--font);
+  border-radius: var(--radius-lg);
+  font: var(--text-lg)/var(--line-lg) var(--font);
 }
 .establishment-card h2 {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-1);
 }
 .establishment-card p {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-1);
 }
 .establishment-card small {
   color: var(--muted);
@@ -62,54 +62,56 @@
   margin-left: auto;
 }
 .opening-schedule {
-  margin: 8px 0 20px;
+  margin: var(--space-1) 0 var(--space-3);
 }
 .opening-day {
   display: grid;
   grid-template-columns: 125px minmax(0, 1fr) 88px;
   align-items: start;
-  gap: 12px;
-  padding: 10px 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
 }
 .opening-day-name {
   align-self: center;
 }
 .opening-periods {
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .opening-period {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: var(--space-half);
   flex-wrap: wrap;
 }
 .opening-range {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .range-separator {
   color: var(--muted);
-  font-size: 12px;
-  padding-bottom: 10px;
+  font-size: var(--text-xs);
+  line-height: var(--line-xs);
+  padding-bottom: var(--space-1);
 }
 .opening-actions {
   display: flex;
   justify-content: flex-end;
   align-self: center;
-  gap: 2px;
+  gap: var(--space-half);
 }
 .opening-actions button,
 .remove-period {
   --mdc-icon-button-state-layer-size: 36px;
   width: 36px;
   height: 36px;
-  padding: 6px;
+  padding: var(--space-half);
 }
 .remove-period {
   color: var(--muted);
@@ -118,16 +120,17 @@
   align-self: center;
   background: var(--surface);
   color: var(--muted);
-  padding: 7px 11px;
-  border-radius: 7px;
+  padding: var(--space-1) var(--space-1);
+  border-radius: var(--radius-sm);
   width: fit-content;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  line-height: var(--line-xs);
 }
 @media (max-width: 700px) {
   .opening-day {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    padding: 10px 0;
+    gap: var(--space-half) var(--space-1);
+    padding: var(--space-1) 0;
   }
   .opening-day-name {
     grid-column: 1;
@@ -142,7 +145,7 @@
   }
   .establishment-card {
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--space-2);
   }
   .establishment-card .badge {
     margin-left: 0;
@@ -150,9 +153,9 @@
 }
 @media (max-width: 400px) {
   .opening-range {
-    gap: 5px;
+    gap: var(--space-half);
   }
   .opening-period {
-    gap: 2px;
+    gap: var(--space-half);
   }
 }
