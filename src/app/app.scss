@@ -237,9 +237,15 @@ footer small {
   }
   @media (max-width: 900px) {
     .site-header {
+      container-type: inline-size;
       height: calc(64px + env(safe-area-inset-top));
       padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0
         max(8px, env(safe-area-inset-left));
+    }
+    @container (max-width: 280px) {
+      .brand > span:last-child {
+        display: none;
+      }
     }
     .account {
       gap: 4px;
