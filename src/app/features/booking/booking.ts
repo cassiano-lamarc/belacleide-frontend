@@ -1,3 +1,4 @@
+import { AppointmentActions } from '../booking/appointment-actions';
 import { environment } from '../../../environments/environment';
 import { Gallery } from '../../shared/ui/photos';
 import { Spinner, Skeleton, ButtonLoading } from '../../shared/ui/loading';
@@ -33,6 +34,7 @@ import { finalize, Subscription } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import {
+  Appointment,
   Establishment,
   OpeningPeriod,
   Professional,
@@ -57,6 +59,7 @@ interface BookingDraft {
   selector: 'app-booking',
   providers: [{ provide: MatPaginatorIntl, useClass: PortuguesePaginator }],
   imports: [
+    AppointmentActions,
     Gallery,
     Spinner,
     Skeleton,
@@ -276,6 +279,7 @@ export class Booking implements OnInit {
   }
   readonly loading = signal(false);
   readonly submitting = signal(false);
+  readonly reservation = signal<Appointment | undefined>(undefined);
   readonly completed = signal(false);
   readonly failed = signal(false);
   readonly category = signal('Todos');
@@ -695,6 +699,12 @@ export class Booking implements OnInit {
                 }
               : service,
           );
+          this.reservation.set({
+            ...appointment,
+            serviceName: this.service()!.name,
+            professionalName: this.professional()!.name,
+            establishmentName: this.establishment()!.name,
+          });
           this.completed.set(true);
           this.feedback.done('Agendamento confirmado.');
         },
@@ -710,6 +720,15 @@ export class Booking implements OnInit {
           }
         },
       });
+  }
+
+  clearConfirmation(id: string) {
+    if (this.reservation()?.id !== id) return;
+    this.reservation.set(undefined);
+    this.completed.set(false);
+    this.time.set('');
+    this.key = crypto.randomUUID();
+    this.goToStep(0);
   }
 
   another() {

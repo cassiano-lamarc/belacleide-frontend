@@ -470,11 +470,29 @@ describe('Booking flow', () => {
     const { c, api } = setup();
     TestBed.inject(AuthService).token.set('test');
     c.changeTime('09:20');
-    vi.spyOn(api, 'book').mockReturnValue(of({ durationMinutes: 60, price: 95 } as Appointment));
+    vi.spyOn(api, 'book').mockReturnValue(
+      of({
+        id: 'own',
+        status: 'Confirmed',
+        startsAt: '2030-01-02T12:20:00Z',
+        endsAt: '2030-01-02T13:20:00Z',
+        durationMinutes: 60,
+        price: 95,
+      } as Appointment),
+    );
     c.confirm();
     expect(c.completed()).toBe(true);
     expect(c.service()?.durationMinutes).toBe(60);
     expect(c.service()?.price).toBe(95);
+    expect(c.reservation()).toMatchObject({
+      id: 'own',
+      serviceName: 'Manicure',
+      professionalName: 'Cleide',
+      establishmentName: 'Bela',
+    });
+    c.clearConfirmation('own');
+    expect(c.completed()).toBe(false);
+    expect(c.reservation()).toBeUndefined();
   });
   it('refreshes availability after a concurrent booking conflict', () => {
     const { c, api } = setup();

@@ -16,8 +16,7 @@
   gap: 12px;
 }
 .calendar-stat strong {
-  font:
-    40px var(--font);
+  font: 40px var(--font);
   color: var(--plum);
 }
 .calendar-stat span {
@@ -45,6 +44,14 @@
 .appointment-time span {
   font-size: 12px;
   color: var(--muted);
+}
+.appointment-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.appointment-info summary {
+  cursor: pointer;
+  padding-block: 0.65rem;
 }
 .appointment-info h3 {
   margin: 0 0 8px;

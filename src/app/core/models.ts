@@ -85,6 +85,9 @@ export interface AvailabilityWeek {
   days: { date: string; windows: TimeWindow[] }[];
 }
 export interface Appointment {
+  address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   id: string;
   establishmentId: string;
   customerId: string | null;

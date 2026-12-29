@@ -1,3 +1,4 @@
+import { AppointmentActions } from '../booking/appointment-actions';
 import { Avatar } from '../../shared/ui/photos';
 import { ButtonLoading, Skeleton } from '../../shared/ui/loading';
 import { DetailsAction } from './appointment-details';
@@ -17,6 +18,7 @@ import { CalendarService } from './calendar.service';
 @Component({
   selector: 'app-calendar',
   imports: [
+    AppointmentActions,
     Avatar,
     ButtonLoading,
     Skeleton,
@@ -36,6 +38,9 @@ export class Calendar {
   private readonly api = inject(CalendarService);
   private readonly feedback = inject(FeedbackService);
   readonly team = inject(ActivatedRoute).snapshot.data['team'] === true;
+  readonly appointmentId = this.team
+    ? undefined
+    : (inject(ActivatedRoute).snapshot.queryParamMap?.get('appointmentId') ?? undefined);
   readonly date = signal(localDate());
   readonly page = signal(1);
   readonly rows = signal<Appointment[]>([]);
@@ -78,7 +83,7 @@ export class Calendar {
     if (this.team && !id) return;
     this.loading.set(true);
     this.request = this.api
-      .appointments(id, date, page)
+      .appointments(id, date, page, this.appointmentId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (rows) =>

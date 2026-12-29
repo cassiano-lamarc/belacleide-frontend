@@ -65,9 +65,12 @@ export class CalendarService {
       ? this.api.put<Appointment>(path + '/' + appointmentId, input, { 'Idempotency-Key': key })
       : this.api.post<Appointment>(path, input, { 'Idempotency-Key': key });
   }
-  appointments(tenant: string | null, date: string, page = 1) {
+  appointments(tenant: string | null, date: string, page = 1, appointmentId?: string) {
     return this.api.get<Appointment[]>(
-      '/appointments?page=' + page + (tenant ? '&establishmentId=' + tenant + '&date=' + date : ''),
+      '/appointments?page=' +
+        page +
+        (appointmentId ? '&appointmentId=' + encodeURIComponent(appointmentId) : '') +
+        (tenant ? '&establishmentId=' + tenant + '&date=' + date : ''),
     );
   }
   complete(id: string, tenant: string) {

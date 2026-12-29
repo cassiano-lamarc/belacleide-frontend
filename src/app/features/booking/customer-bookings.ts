@@ -1,3 +1,4 @@
+import { AppointmentActions } from '../booking/appointment-actions';
 import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MATERIAL } from '../../shared/ui/material';
@@ -12,7 +13,15 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 
 @Component({
   selector: 'app-customer-bookings',
-  imports: [Skeleton, ButtonLoading, ...MATERIAL, MatTabsModule, FormsModule, ZonedDatePipe],
+  imports: [
+    AppointmentActions,
+    Skeleton,
+    ButtonLoading,
+    ...MATERIAL,
+    MatTabsModule,
+    FormsModule,
+    ZonedDatePipe,
+  ],
   styles: [
     `
       .reservations {
@@ -27,6 +36,7 @@ import { ZonedDatePipe } from '../../shared/zoned-date.pipe';
 })
 export class CustomerBookings {
   readonly establishmentId = input.required<string>();
+  readonly cancelled = output<string>();
   readonly reschedule = output<void>();
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
@@ -98,6 +108,7 @@ export class CustomerBookings {
           this.saving.set(false);
           this.action.set(null);
           this.retry();
+          this.cancelled.emit(action.appointment.id);
           this.feedback.done('Reserva cancelada. O novo horário depende de disponibilidade.');
           if (action.reschedule && tenant === this.establishmentId()) this.reschedule.emit();
         },

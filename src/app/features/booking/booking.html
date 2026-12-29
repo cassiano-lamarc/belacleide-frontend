@@ -25,6 +25,7 @@
           ><ng-template matTabContent>
             <app-customer-bookings
               [establishmentId]="establishment()!.id"
+              (cancelled)="clearConfirmation($event)"
               (reschedule)="another()"
             /> </ng-template
         ></mat-tab>
@@ -44,6 +45,7 @@
               >{{ professional()?.name }} · {{ date() | date: 'dd/MM/yyyy' }} às {{ time() }}</span
             ><span>{{ establishment()?.name }}</span>
           </div>
+          <app-appointment-actions [appointment]="reservation()" [establishment]="establishment()!" />
           <div class="row">
             <button matButton class="button" (click)="another()">Agendar outro serviço</button
             ><button matButton class="button button-outline" (click)="selectTab(1)">
@@ -176,7 +178,8 @@
           <section class="panel">
             <app-gallery [tenant]="establishment()!.id" />
             <h2>{{ establishment()?.name }}</h2>
-            <p>{{ establishment()?.type }} · {{ establishment()?.address }}</p>
+            <p>{{ establishment()?.type }}</p>
+            <app-appointment-actions [establishment]="establishment()!" />
             <h3>Horários de funcionamento</h3>
             @for (p of periods(); track $index) {
               <p>

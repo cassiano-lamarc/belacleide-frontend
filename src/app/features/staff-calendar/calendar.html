@@ -23,6 +23,9 @@
           }
         </button>
       }
+      @if (appointmentId) {
+        <a href="/meus-agendamentos">Todos os agendamentos</a>
+      }
       <a class="button" routerLink="/">Agendar um cuidado</a>
     </div>
   </div>
@@ -100,6 +103,12 @@
                   }
                   {{ team ? a.customerName : a.establishmentName }}
                 </p>
+                @if (!team) {
+                  <details [open]="!!appointmentId">
+                    <summary>Detalhes</summary>
+                    <app-appointment-actions [appointment]="a" />
+                  </details>
+                }
                 <small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small>
                 @if (a.status === 'Cancelled') {
                   <p class="cancel-reason">Motivo: {{ a.cancellationReason }}</p>
@@ -185,9 +194,17 @@
           [maxlength]="team ? 500 : 2000"
           placeholder="Por que você precisa cancelar?"
         ></textarea>
-        @if (team) { <mat-hint>{{ reason().length }}/500</mat-hint> }
+        @if (team) {
+          <mat-hint>{{ reason().length }}/500</mat-hint>
+        }
         <mat-error>Confira o preenchimento deste campo.</mat-error></mat-form-field
       >
+      @if (!team) {
+        <p>
+          Se adicionou a reserva ao calendário pessoal, atualize-o manualmente após cancelar ou
+          reagendar.
+        </p>
+      }
       <p class="muted">O cancelamento libera o horário. Para reagendar, faça uma nova reserva.</p>
       <div class="row">
         <button

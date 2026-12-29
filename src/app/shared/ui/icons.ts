@@ -2,6 +2,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { MatIconRegistry } from '@angular/material/icon';
 export function registerIcons(registry: MatIconRegistry, sanitizer: DomSanitizer) {
   const paths: Record<string, string> = {
+    map: '<path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17m6-14v17"/>',
+    calendar_add_on: '<path d="M20 11V5H4v16h7M8 3v4m8-4v4M4 10h16m-3 4v8m-4-4h8"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/>',
     store: '<path d="M4 10v11h16V10M2 10l3-7h14l3 7H2M9 21v-7h6v7"/>',
     success: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',

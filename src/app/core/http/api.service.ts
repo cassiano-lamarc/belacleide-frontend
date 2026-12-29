@@ -5,6 +5,12 @@ import { environment } from '../../../environments/environment';
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+  calendar(id: string) {
+    return this.http.get(
+      environment.apiUrl + '/appointments/' + encodeURIComponent(id) + '/calendar',
+      { responseType: 'blob' },
+    );
+  }
   get<T>(path: string) {
     return this.http.get<T>(environment.apiUrl + path);
   }
