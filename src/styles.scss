@@ -48,8 +48,8 @@ body {
 }
 @media (min-width: 901px) {
   .page:has(> app-workspace-nav) {
-    margin-left: 250px;
-    max-width: calc(100% - 250px);
+    margin-left: 240px;
+    max-width: calc(100% - 240px);
   }
 }
 @media (max-width: 700px) {
@@ -596,4 +596,12 @@ mat-form-field {
 }
 .result-photo[hidden] {
   display: none;
+}
+
+@media (max-width: 900px) {
+  .page:has(> app-workspace-nav) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    padding-inline: max(var(--space-2), env(safe-area-inset-left))
+      max(var(--space-2), env(safe-area-inset-right));
+  }
 }

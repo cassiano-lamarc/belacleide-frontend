@@ -1,14 +1,16 @@
+import { APP_AREA } from '../../core/area';
 import { MATERIAL } from './material';
 import { SearchSelect } from './search-select';
 import { Component, inject, signal, computed, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TenantService } from '../../core/tenant.service';
 import { ApiService } from '../../core/http/api.service';
 import { FeedbackService } from '../../core/http/feedback.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-workspace-nav',
+  host: { '[class.menu-open]': 'menuOpen()' },
   imports: [...MATERIAL, SearchSelect, FormsModule, RouterLink, RouterLinkActive],
   templateUrl: './workspace-nav.html',
   styleUrl: './workspace-nav.scss',
@@ -21,19 +23,7 @@ export class WorkspaceNav {
       label: m.establishmentName,
     })),
   );
-  private readonly router = inject(Router);
-  get currentPage() {
-    return (
-      (
-        {
-          '/painel': 'Agenda',
-          '/equipe': 'Equipe',
-          '/servicos': 'Serviços',
-          '/estabelecimento': 'Dados e horários',
-        } as Record<string, string>
-      )[this.router.url.split(/[?#]/)[0]] ?? 'Painel'
-    );
-  }
+  readonly area = inject(APP_AREA);
   readonly tenant = inject(TenantService);
   private readonly api = inject(ApiService);
   private readonly feedback = inject(FeedbackService);

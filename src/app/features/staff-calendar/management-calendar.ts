@@ -3,7 +3,7 @@ import { Skeleton } from '../../shared/ui/loading';
 import { DetailsAction } from './appointment-details';
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+
 import { MatDialog } from '@angular/material/dialog';
 import { DayPicker } from '../../shared/ui/day-picker';
 import { catchError, of, Subscription, switchMap, timer } from 'rxjs';
@@ -28,7 +28,7 @@ import { BookingDialogData, PanelBookingDialog } from './booking-dialog';
     ...MATERIAL,
     DayPicker,
     FormsModule,
-    RouterLink,
+
     SearchSelect,
     WorkspaceNav,
     ZonedDatePipe,
@@ -61,6 +61,45 @@ export class ManagementCalendar {
   readonly selectedDate = computed(() =>
     this.displayedDate() ? new Date(this.displayedDate() + 'T12:00:00') : null,
   );
+  readonly filtersOpen = signal(false);
+  readonly calendarOpen = signal(false);
+  readonly gridOpen = signal(false);
+  readonly dateLabel = computed(() =>
+    this.selectedDate()?.toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  );
+  readonly week = computed(() => {
+    const selected = this.selectedDate();
+    if (!selected) return [];
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(selected);
+      day.setDate(selected.getDate() - selected.getDay() + i);
+      return {
+        value: this.localDate(day),
+        label: day.toLocaleDateString('pt-BR', { dateStyle: 'full' }),
+        weekday: day.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+        number: day.getDate(),
+      };
+    });
+  });
+  private localDate(day: Date) {
+    return [
+      day.getFullYear(),
+      String(day.getMonth() + 1).padStart(2, '0'),
+      String(day.getDate()).padStart(2, '0'),
+    ].join('-');
+  }
+  moveWeek(direction: number) {
+    const selected = this.selectedDate();
+    if (!selected) return;
+    const day = new Date(selected);
+    day.setDate(day.getDate() + direction * 7);
+    this.date.set(this.localDate(day));
+  }
   readonly professionalOptions = computed(() => [
     { value: '', label: 'Todos os profissionais' },
     ...(this.snapshot()?.professionals ?? []).map((p) => ({ value: p.id, label: p.name })),
@@ -75,7 +114,7 @@ export class ManagementCalendar {
       .filter(
         (a) => (!this.professional() || a.membershipId === this.professional()) && this.matches(a),
       )
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
   );
   readonly minutes = computed(() => {
     const day = this.selectedDate()?.getDay();

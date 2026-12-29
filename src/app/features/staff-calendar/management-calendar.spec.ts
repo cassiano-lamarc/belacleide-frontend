@@ -48,7 +48,8 @@ describe('Management agenda', () => {
       ],
     });
     registerIcons(TestBed.inject(MatIconRegistry), TestBed.inject(DomSanitizer));
-    const c = TestBed.createComponent(ManagementCalendar).componentInstance;
+    const fixture = TestBed.createComponent(ManagementCalendar);
+    const c = fixture.componentInstance;
     const snapshot: PanelDay = {
       establishmentName: 'Bela',
       timeZone: 'America/Sao_Paulo',
@@ -86,8 +87,58 @@ describe('Management agenda', () => {
       },
     };
     c.snapshot.set(snapshot);
-    return { c, snapshot, dialog };
+    return { c, snapshot, dialog, fixture };
   }
+  it('keeps the local weekday when crossing a year boundary', () => {
+    const { c } = setup();
+    expect(c.week().map((day) => day.number)).toEqual([30, 31, 1, 2, 3, 4, 5]);
+    c.moveWeek(-1);
+    expect(c.displayedDate()).toBe('2029-12-26');
+    c.moveWeek(1);
+    expect(c.displayedDate()).toBe('2030-01-02');
+  });
+  it('renders simultaneous appointments independently and preserves the date on close', () => {
+    const { fixture, c, snapshot, dialog } = setup();
+    fixture.detectChanges();
+    c.loading.set(false);
+    const first = snapshot.appointments[0];
+    c.snapshot.set({
+      ...snapshot,
+      appointments: [
+        { ...first, id: 'later', startsAt: '2030-01-02T14:00:00Z' },
+        first,
+        { ...first, id: 'second', customerName: 'Ana' },
+      ],
+    });
+    fixture.detectChanges();
+    const cards = fixture.nativeElement.querySelectorAll('.appointment');
+    expect(cards).toHaveLength(3);
+    expect(cards[1].textContent).toContain('Ana');
+    expect(cards[1].querySelector('app-avatar mat-icon')).toBeTruthy();
+    cards[1].click();
+    expect(dialog.open).toHaveBeenCalledOnce();
+    expect(c.displayedDate()).toBe(snapshot.date);
+    expect(fixture.nativeElement.querySelectorAll('.days button')).toHaveLength(7);
+  });
+  it('shows loading, retry and empty states without offering creation to a provider', () => {
+    const { fixture, c, snapshot } = setup('Provider');
+    fixture.detectChanges();
+    const root = fixture.nativeElement;
+    expect(root.querySelector('app-skeleton')).toBeTruthy();
+    c.loading.set(false);
+    c.failed.set(true);
+    fixture.detectChanges();
+    const retry = vi.spyOn(c, 'refresh');
+    root.querySelector('[role=alert] button').click();
+    expect(retry).toHaveBeenCalledOnce();
+    fixture.detectChanges();
+    c.failed.set(false);
+    c.loading.set(false);
+    c.snapshot.set({ ...snapshot, appointments: [] });
+    fixture.detectChanges();
+    expect(root.querySelector('.empty').textContent).toContain('Nenhum atendimento');
+    expect(root.querySelector('.create')).toBeNull();
+  });
   it('filters clients without making their occupied blocks free and preserves the next appointment', () => {
     const { c, snapshot } = setup();
     c.query.set('julia');

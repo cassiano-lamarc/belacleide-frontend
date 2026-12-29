@@ -1,58 +1,41 @@
 <div class="page management-page">
   <app-workspace-nav />
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow">SUA AGENDA, ORGANIZADA</p>
-      <h1>Minha agenda</h1>
-      <p class="muted">Um dia de cada vez, cada cuidado no seu lugar.</p>
-    </div>
-    <div class="row">
-      <button matButton [disabled]="!snapshot()" (click)="showNotices.set(!showNotices())">
-        <mat-icon svgIcon="notifications" /> Avisos
-        @if (unread()) {
-          <span class="badge">{{ unread() }}</span>
-        }
+  <header class="agenda-heading">
+    <h1>Agenda</h1>
+    <button
+      matIconButton
+      aria-label="Buscar cliente e filtrar agenda"
+      [class.active]="filtersOpen() || query() || professional()"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      <mat-icon svgIcon="search" />
+    </button>
+    <button
+      matIconButton
+      class="notices"
+      [disabled]="!snapshot()"
+      [attr.aria-label]="'Avisos, ' + unread() + ' não lidos'"
+      [attr.aria-expanded]="showNotices()"
+      (click)="showNotices.set(!showNotices())"
+    >
+      <mat-icon svgIcon="notifications" />
+      @if (unread()) {
+        <span>{{ unread() }}</span>
+      }
+    </button>
+    @if (canManage()) {
+      <button class="create" type="button" [disabled]="!snapshot()" (click)="open()">
+        <mat-icon svgIcon="add" />Novo agendamento
       </button>
-      @if (tenant.admin()) {
-        <a matButton routerLink="/estabelecimento" fragment="funcionamento"
-          ><mat-icon svgIcon="settings" /> Configurar agenda</a
-        >
-      }
-      @if (canManage()) {
-        <button matButton="filled" [disabled]="!snapshot()" (click)="open()">
-          <mat-icon svgIcon="add" /> Agendar
-        </button>
-      }
-    </div>
-  </div>
-  <section class="next-appointment panel" aria-label="Próximo atendimento" aria-live="polite">
-    <span class="next-icon"><mat-icon svgIcon="schedule" /></span>
-    <div>
-      <p class="eyebrow">PRÓXIMO ATENDIMENTO · HOJE</p>
-      @if (snapshot()?.nextAppointment; as next) {
-        <h2>
-          {{ next.startsAt | zonedDate: snapshot()!.timeZone : 'time' }} · {{ next.customerName }}
-        </h2>
-        <p>{{ next.serviceName }}</p>
-        <app-details-action
-          (changed)="refresh()"
-          [tenant]="tenant.id()"
-          [appointmentId]="next.id"
-        />
-      } @else if (loading()) {
-        <p>Consultando os próximos atendimentos…</p>
-      } @else if (!failed()) {
-        <h2>Não há mais atendimentos hoje.</h2>
-      } @else {
-        <p>Não foi possível consultar os próximos atendimentos.</p>
-      }
-    </div>
-  </section>
+    }
+  </header>
   @if (showNotices()) {
     <section class="panel notices-panel">
       <h2>Avisos de agendamento</h2>
       @if (noticesFailed()) {
         <p role="alert">Não foi possível atualizar os avisos.</p>
+        <button matButton (click)="loadNotices()">Tentar novamente</button>
       }
       @for (notice of notices(); track notice.id) {
         <div class="row spread notice-row">
@@ -76,14 +59,58 @@
       }
     </section>
   }
-  <section class="panel agenda-panel">
+
+  <div class="date-row">
+    <strong aria-live="polite">{{ dateLabel() }}</strong>
+    <button
+      matIconButton
+      aria-label="Abrir calendário"
+      [attr.aria-expanded]="calendarOpen()"
+      (click)="calendarOpen.set(!calendarOpen())"
+    >
+      <mat-icon svgIcon="calendar" />
+    </button>
+  </div>
+  <section class="week" aria-label="Semana da agenda">
+    <button
+      matIconButton
+      aria-label="Semana anterior"
+      [disabled]="!selectedDate()"
+      (click)="moveWeek(-1)"
+    >
+      <mat-icon svgIcon="chevron_left" />
+    </button>
+    <div class="days">
+      @for (day of week(); track day.value) {
+        <button
+          [attr.aria-label]="day.label"
+          [attr.aria-pressed]="day.value === displayedDate()"
+          [attr.aria-current]="day.value === snapshot()?.today ? 'date' : null"
+          (click)="date.set(day.value)"
+        >
+          <span>{{ day.weekday }}</span><strong>{{ day.number }}</strong>
+        </button>
+      }
+    </div>
+    <button
+      matIconButton
+      aria-label="Próxima semana"
+      [disabled]="!selectedDate()"
+      (click)="moveWeek(1)"
+    >
+      <mat-icon svgIcon="chevron_right" />
+    </button>
+  </section>
+  @if (calendarOpen()) {
+    <app-day-picker
+      label="Data da agenda"
+      [value]="displayedDate()"
+      (changed)="date.set($event); calendarOpen.set(false)"
+      (today)="today(); calendarOpen.set(false)"
+    />
+  }
+  @if (filtersOpen()) {
     <div class="agenda-toolbar">
-      <app-day-picker
-        label="Data da agenda"
-        [value]="displayedDate()"
-        (changed)="date.set($event)"
-        (today)="today()"
-      />
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="client-search"
         ><mat-label>Buscar cliente nesta data</mat-label
         ><mat-icon matIconPrefix svgIcon="search" /><input
@@ -99,25 +126,72 @@
           (ngModelChange)="professional.set($event)"
         />
       }
-      <button
-        matIconButton
-        aria-label="Atualizar agenda"
-        matTooltip="Atualizar agenda"
-        (click)="refresh()"
-      >
+
+      <button matIconButton aria-label="Atualizar agenda" (click)="refresh()">
         <mat-icon svgIcon="refresh" />
       </button>
     </div>
-    <div class="agenda-legend">
-      <span class="free">Livre</span><span class="busy">Ocupado</span
-      ><span class="off">Fora do expediente ou bloqueado</span>
+  }
+  @if (query() || professional()) {
+    <button matButton (click)="query.set(''); professional.set('')">
+      Limpar filtros <mat-icon svgIcon="close" />
+    </button>
+  }
+  @if (loading()) {
+    <app-skeleton label="Carregando agenda…" variant="rows" [count]="4" />
+  } @else if (failed()) {
+    <div class="empty" role="alert">
+      Não foi possível carregar a agenda.
+      <button matButton (click)="refresh()">Tentar novamente</button>
     </div>
-    @if (loading()) {
-      <app-skeleton label="Carregando agenda…" variant="rows" [count]="4" />
-    } @else if (failed()) {
-      <p role="alert">Não foi possível carregar a agenda. Tente atualizar.</p>
-    } @else {
-      <div class="desktop-agenda">
+  } @else {
+    <section class="appointments" aria-label="Atendimentos">
+      @for (a of rows(); track a.id) {
+        <button class="appointment" [class.cancelled]="a.status === 'Cancelled'" (click)="open(a)">
+          <time [attr.datetime]="a.startsAt">{{
+            a.startsAt | zonedDate: a.timeZone : 'time'
+          }}</time>
+          <app-avatar [id]="a.profileImageId" [tenant]="tenant.id()" />
+          <span class="customer"
+            ><strong>{{ a.customerName }}</strong
+            ><span>{{ a.serviceName }}</span></span
+          >
+          <span class="meta"
+            ><span>{{ a.professionalName }} · {{ a.durationMinutes }} min</span>
+            <span>{{
+              a.status === 'Completed'
+                ? 'Concluído'
+                : a.status === 'Confirmed'
+                  ? 'Confirmado'
+                  : 'Cancelado'
+            }}</span></span
+          >
+          <mat-icon svgIcon="chevron_right" />
+        </button>
+      } @empty {
+        <p class="empty" role="status">
+          {{
+            query() || professional()
+              ? 'Nenhum atendimento para os filtros selecionados.'
+              : 'Nenhum atendimento nesta data.'
+          }}
+        </p>
+      }
+    </section>
+    <button
+      class="grid-toggle"
+      matButton
+      [attr.aria-expanded]="gridOpen()"
+      (click)="gridOpen.set(!gridOpen())"
+    >
+      <mat-icon svgIcon="schedule" />Grade de horários
+    </button>
+    @if (gridOpen()) {
+      <div class="agenda-legend">
+        <span class="free">Livre</span><span class="busy">Ocupado</span
+        ><span class="off">Fora do expediente ou bloqueado</span>
+      </div>
+      <div class="availability">
         @if (professionals().length) {
           <div class="agenda-scroll">
             <table class="day-grid" [style.min-width.px]="84 + professionals().length * 180">
@@ -219,7 +293,7 @@
         }
       </div>
       @if (cancelledRows().length) {
-        <details class="desktop-agenda cancelled-list">
+        <details class="cancelled-list">
           <summary>Atendimentos cancelados nesta data ({{ cancelledRows().length }})</summary>
           @for (a of cancelledRows(); track a.id) {
             <div class="booking-actions">
@@ -235,41 +309,6 @@
           }
         </details>
       }
-      <div class="mobile-agenda">
-        @for (a of rows(); track a.id) {
-          <div class="booking-actions">
-            <button class="mobile-appointment" (click)="open(a)">
-              <strong class="appointment-time">{{
-                a.startsAt | zonedDate: a.timeZone : 'time'
-              }}</strong>
-              <span
-                ><strong
-                  ><app-avatar [id]="a.profileImageId" [tenant]="tenant.id()" />{{
-                    a.customerName
-                  }}</strong
-                ><span>{{ a.serviceName }}</span
-                ><small>{{ a.professionalName }} · {{ a.durationMinutes }} min</small></span
-              >
-              <span class="badge" [class.cancelled]="a.status === 'Cancelled'">{{
-                a.status === 'Completed'
-                  ? 'Concluído'
-                  : a.status === 'Confirmed'
-                    ? 'Confirmado'
-                    : 'Cancelado'
-              }}</span></button
-            ><app-details-action
-              (changed)="refresh()"
-              [tenant]="tenant.id()"
-              [appointmentId]="a.id"
-            />
-          </div>
-        } @empty {
-          <p class="empty">Nenhum atendimento nesta data para os filtros selecionados.</p>
-        }
-      </div>
-      @if (query() && !rows().length) {
-        <p role="status">Nenhum cliente corresponde à busca nesta data.</p>
-      }
     }
-  </section>
+  }
 </div>
