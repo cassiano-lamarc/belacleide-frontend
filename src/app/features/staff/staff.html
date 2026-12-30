@@ -25,7 +25,7 @@
           <button matButton (click)="load()">Tentar novamente</button>
         } @else {
           <div class="table-wrap">
-            <table>
+            <table class="team">
               <thead>
                 <tr>
                   <th>Profissional</th>
@@ -44,7 +44,7 @@
                         }</strong
                       ><span class="muted">{{ m.email ?? 'Sem conta de acesso' }}</span>
                     </td>
-                    <td>{{ m.jobTitle }}</td>
+                    <td [title]="m.jobTitle">{{ m.jobTitle }}</td>
                     <td>
                       <span class="role-badge">{{ accessState(m) }} · {{ role(m.role) }}</span>
                       <p>
@@ -53,17 +53,25 @@
                         }}
                       </p>
                       @if (tenant.admin()) {
-                        <button matButton class="text-button" (click)="edit(m)">
-                          <mat-icon svgIcon="edit" /> Editar cadastro
+                        <button
+                          matButton
+                          class="text-button"
+                          [attr.aria-label]="'Editar cadastro de ' + m.name"
+                          title="Editar cadastro"
+                          (click)="edit(m)"
+                        >
+                          <mat-icon svgIcon="edit" />
                         </button>
                         @if (m.performsServices) {
                           <button
                             matButton
                             class="text-button"
                             [disabled]="saving()"
+                            [attr.aria-label]="'Associar serviços a ' + m.name"
+                            title="Associar serviços"
                             (click)="configureServices(m)"
                           >
-                            Associar serviços
+                            <mat-icon svgIcon="link" />
                           </button>
                         }
                         @if (!m.userId) {

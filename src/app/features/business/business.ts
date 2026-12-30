@@ -1,3 +1,4 @@
+import { Reminders } from './reminders';
 import { Skeleton, ButtonLoading } from '../../shared/ui/loading';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ import { StaffService } from '../staff/staff.service';
 
 @Component({
   selector: 'app-business',
-  imports: [Skeleton, ButtonLoading, RouterLink, ...MATERIAL],
+  imports: [Reminders, Skeleton, ButtonLoading, RouterLink, ...MATERIAL],
   templateUrl: './business.html',
   styleUrl: './business.scss',
 })

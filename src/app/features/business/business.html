@@ -23,6 +23,9 @@
             </div>
             <span class="status active">Ativo</span>
           </div>
+          @if (m.role === 'Admin') {
+            <app-reminders [tenant]="m.establishmentId" />
+          }
           <div class="card-actions">
             @if (m.role === 'Admin') {
               <a
