@@ -26,7 +26,7 @@
       @if (appointmentId) {
         <a href="/meus-agendamentos">Todos os agendamentos</a>
       }
-      <a class="button" routerLink="/">Agendar um cuidado</a>
+      <a class="button" [routerLink]="catalogPath">Agendar um cuidado</a>
     </div>
   </div>
   @if (team && !tenant.id()) {

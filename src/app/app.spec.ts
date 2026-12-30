@@ -8,16 +8,22 @@ import { Subject } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { environment } from '../environments/environment';
 describe('Application shell', () => {
-  it('shows the booking navigation and Google login for a visitor', async () => {
+  it('shows only public choices on entry', async () => {
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([{ path: '', loadComponent: () => import('./home').then((m) => m.Home) }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Entrar com Google');
-    expect(fixture.nativeElement.querySelector('nav').textContent).toContain('Agendar');
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Estabelecimento');
+    expect(fixture.nativeElement.querySelector('nav').textContent).toContain('Quero agendar');
   });
   it('makes the shell inert only while a critical operation is in progress', () => {
     TestBed.configureTestingModule({

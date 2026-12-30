@@ -58,7 +58,11 @@ describe('Google login', () => {
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
     const host = fixture.nativeElement.querySelector('.google-button');
-    expect(fixture.nativeElement.textContent.trim()).toMatch(/^bc✦\s*Bela Cleide$/);
+    expect(fixture.nativeElement.textContent).toContain('Continuar com e-mail');
+    expect(fixture.nativeElement.textContent).toContain('Continuar sem login');
+    expect(fixture.nativeElement.querySelector('.brand').textContent.trim()).toMatch(
+      /^bc✦\s*Bela Cleide$/,
+    );
     expect(renderButton).toHaveBeenCalledWith(
       host,
       expect.objectContaining({
@@ -91,7 +95,7 @@ describe('Google login', () => {
     expect(me.request.headers.get('Authorization')).toBe('Bearer api-token');
     me.flush({ user: { id: '1', name: 'Teste', email: 'teste@example.com' }, memberships: [] });
     expect(TestBed.inject(AuthService).signedIn()).toBe(true);
-    expect(navigation).toHaveBeenCalledWith('/');
+    expect(navigation).toHaveBeenCalledWith('/customer');
   });
 
   it('requests confirmation of the suggested name before completing customer signup', () => {
@@ -105,7 +109,7 @@ describe('Google login', () => {
       .expectOne(environment.apiUrl + '/auth/me')
       .flush({ user: { name: '', customerEnabled: false }, memberships: [] });
     expect(navigate).toHaveBeenCalledWith(['/meus-dados'], {
-      queryParams: { returnUrl: '/' },
+      queryParams: { returnUrl: '/customer' },
       replaceUrl: true,
     });
   });

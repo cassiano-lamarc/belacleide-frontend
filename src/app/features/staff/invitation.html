@@ -19,7 +19,10 @@
           <app-button-loading [busy]="saving()" label="Aceitar convite" busyLabel="Aceitando…" />
         </button>
       } @else {
-        <a class="button" routerLink="/entrar" [queryParams]="{ returnUrl: returnUrl }"
+        <a
+          class="button"
+          routerLink="/login/estabelecimento"
+          [queryParams]="{ returnUrl: returnUrl }"
           >Entrar com Google</a
         >
       }

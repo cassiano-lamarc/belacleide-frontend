@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { registerIcons } from './shared/ui/icons';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { FeedbackService } from './core/http/feedback.service';
@@ -28,22 +28,39 @@ export class App {
   readonly loading = inject(LoadingService);
   readonly area = inject(APP_AREA);
   get businessArea() {
-    return (
-      this.area === 'estabelecimento' ||
-      [
-        '/area-estabelecimento',
-        '/painel',
-        '/equipe',
-        '/servicos',
-        '/estabelecimento',
-        '/login/estabelecimento',
-      ].some((path) => this.router.url.split(/[?#]/)[0] === path)
-    );
+    return this.area === 'estabelecimento' || this.router.url.split(/[/?#]/)[1] === 'business';
+  }
+  get showNavigation() {
+    return this.area !== 'combined' || /^\/(business|customer)(?:[/?#]|$)/.test(this.router.url);
+  }
+  get termsPrompt() {
+    if (!this.showNavigation) return null;
+    const path = this.router.url.split(/[?#]/)[0];
+    if (
+      (path === '/customer' ||
+        path.startsWith('/customer/agendar/') ||
+        path === '/customer/reserva') &&
+      !this.auth.identity()
+    )
+      return null;
+    return this.auth.requiredTerms();
   }
   readonly auth = inject(AuthService);
   readonly feedback = inject(FeedbackService);
   readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
+  readonly accepting = signal(false);
+  accept(version: string) {
+    if (this.accepting()) return;
+    this.accepting.set(true);
+    this.auth.acceptTerms(version).subscribe({
+      next: () => location.reload(),
+      error: () => {
+        this.accepting.set(false);
+        this.feedback.fail('Confira a versão dos termos e tente novamente.');
+      },
+    });
+  }
   logout() {
     this.auth.logout().subscribe({
       error: () =>

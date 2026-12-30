@@ -1,3 +1,5 @@
+import { destination as safeDestination } from '../../core/destination';
+import { APP_AREA } from '../../core/area';
 import { PhotoEditor } from '../../shared/ui/photos';
 import { ButtonLoading } from '../../shared/ui/loading';
 import { customerPhonePattern, CustomerPhoneInput, displayPhone } from '../../core/customer-phone';
@@ -86,6 +88,7 @@ import { MATERIAL } from '../../shared/ui/material';
   </section>`,
 })
 export class CustomerProfile {
+  private readonly context = inject(APP_AREA);
   readonly phonePattern = customerPhonePattern;
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -117,7 +120,7 @@ export class CustomerProfile {
           this.phoneNumber = displayPhone(phoneNumber);
           this.name = name;
           this.feedback.done('Dados salvos.');
-          const destination = target?.startsWith('/') && !target.startsWith('//') ? target : '/';
+          const destination = safeDestination(target, false, this.context === 'combined');
           void this.router.navigateByUrl(destination, { replaceUrl: true });
         },
         error: (error) =>

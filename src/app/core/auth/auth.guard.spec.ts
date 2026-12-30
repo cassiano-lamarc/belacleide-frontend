@@ -4,6 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { businessRoutes } from '../../business.routes';
+import { clientRoutes } from '../../client.routes';
 import { routes } from '../../app.routes';
 import { AuthService } from './auth.service';
 
@@ -18,8 +20,16 @@ describe('Private routes', () => {
         provideHttpClientTesting(),
         provideRouter(
           routes.map((route) =>
-            route.loadComponent
-              ? { ...route, loadComponent: undefined, component: TestPage }
+            route.loadChildren
+              ? {
+                  path: route.path,
+                  children: (route.path === 'customer' ? clientRoutes : businessRoutes).map(
+                    (child) =>
+                      child.loadComponent
+                        ? { ...child, loadComponent: undefined, component: TestPage }
+                        : child,
+                  ),
+                }
               : route,
           ),
         ),
@@ -33,8 +43,10 @@ describe('Private routes', () => {
       await harness.navigateByUrl('/' + path);
       const router = TestBed.inject(Router);
       expect(router.url).toBe(
-        (path === 'meus-agendamentos' ? '/login/cliente' : '/login/estabelecimento') +
-          '?returnUrl=%2F' +
+        (path === 'meus-agendamentos'
+          ? '/customer/login/cliente?returnUrl=%2Fcustomer'
+          : '/business/login/estabelecimento?returnUrl=%2Fbusiness') +
+          '%2F' +
           path,
       );
     });
@@ -44,9 +56,9 @@ describe('Private routes', () => {
     const auth = TestBed.inject(AuthService);
     auth.token.set('customer');
     const harness = await RouterTestingHarness.create('/painel');
-    expect(TestBed.inject(Router).url).toBe('/area-estabelecimento');
+    expect(TestBed.inject(Router).url).toBe('/business/area-estabelecimento');
     await harness.navigateByUrl('/estabelecimento?cadastro=novo');
-    expect(TestBed.inject(Router).url).toBe('/estabelecimento?cadastro=novo');
+    expect(TestBed.inject(Router).url).toBe('/business/estabelecimento?cadastro=novo');
   });
 
   it('allows an authenticated user and blocks returning after logout', async () => {
@@ -65,10 +77,12 @@ describe('Private routes', () => {
       ],
     });
     const harness = await RouterTestingHarness.create('/painel');
-    expect(TestBed.inject(Router).url).toBe('/painel');
+    expect(TestBed.inject(Router).url).toBe('/business/painel');
     auth.clear();
     await harness.navigateByUrl('/entrar');
     await harness.navigateByUrl('/painel');
-    expect(TestBed.inject(Router).url).toBe('/login/estabelecimento?returnUrl=%2Fpainel');
+    expect(TestBed.inject(Router).url).toBe(
+      '/business/login/estabelecimento?returnUrl=%2Fbusiness%2Fpainel',
+    );
   });
 });

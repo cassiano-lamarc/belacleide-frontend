@@ -1,6 +1,11 @@
+import { EmailForm } from './email-form';
+import { destination as safeDestination } from '../../core/destination';
+import { APP_AREA } from '../../core/area';
 import { Spinner } from '../../shared/ui/loading';
 import {
   AfterViewInit,
+  input,
+  output,
   Component,
   DestroyRef,
   ElementRef,
@@ -34,11 +39,14 @@ declare global {
 }
 @Component({
   selector: 'app-login',
-  imports: [Spinner, RouterLink],
+  imports: [Spinner, RouterLink, EmailForm],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
 export class Login implements AfterViewInit {
+  private readonly context = inject(APP_AREA);
+  readonly admin = input(false);
+  readonly credential = output<string>();
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -52,7 +60,7 @@ export class Login implements AfterViewInit {
   readonly configured = !!environment.googleClientId;
   readonly busy = signal(false);
   ngAfterViewInit() {
-    if (this.auth.signedIn()) {
+    if (!this.admin() && this.auth.signedIn()) {
       if (this.area === 'cliente') {
         this.resume();
         return;
@@ -100,11 +108,26 @@ export class Login implements AfterViewInit {
       document.head.appendChild(script);
     }
   }
-  private resume() {
+  get guestTarget() {
+    const url = this.router.parseUrl(
+      safeDestination(
+        this.route.snapshot.queryParamMap.get('returnUrl'),
+        false,
+        this.context === 'combined',
+      ),
+    );
+    if (this.route.snapshot.queryParamMap.has('returnUrl')) url.queryParams['guest'] = '1';
+    return url;
+  }
+  resume() {
     const target =
       this.route.snapshot.queryParamMap.get('returnUrl') ??
       (this.route.snapshot.data?.['area'] === 'estabelecimento' ? '/area-estabelecimento' : '/');
-    const destination = target.startsWith('/') && !target.startsWith('//') ? target : '/';
+    const destination = safeDestination(
+      target,
+      this.area === 'estabelecimento',
+      this.context === 'combined',
+    );
     if (this.area === 'cliente' && this.auth.needsName()) {
       void this.router.navigate(['/meus-dados'], {
         queryParams: { returnUrl: destination },
@@ -123,6 +146,10 @@ export class Login implements AfterViewInit {
           if (this.destroyRef.destroyed || this.busy()) return;
           if (!r.credential) {
             this.feedback.fail('O Google não retornou uma credencial. Tente novamente.');
+            return;
+          }
+          if (this.admin()) {
+            this.credential.emit(r.credential);
             return;
           }
           this.feedback.clear();

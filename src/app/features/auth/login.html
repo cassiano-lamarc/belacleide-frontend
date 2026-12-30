@@ -4,15 +4,24 @@
       <span class="brand-mark">bc<span>✦</span></span>
       <span>Bela Cleide</span>
     </div>
-    @if (auth.signedIn() && !busy()) {
-      <a class="button" [routerLink]="area === 'estabelecimento' ? '/area-estabelecimento' : '/'"
+    @if (!admin() && auth.signedIn() && !busy()) {
+      <a
+        class="button"
+        [routerLink]="area === 'estabelecimento' ? '/area-estabelecimento' : guestTarget"
         >Continuar</a
       >
     } @else {
+      @if (!admin() && area === 'cliente') {
+        <a class="button button-outline" [routerLink]="guestTarget">Continuar sem login</a>
+      }
       <div #googleButton class="google-button" [hidden]="busy()"></div>
+      @if (!admin()) {
+        <app-email-form [business]="area === 'estabelecimento'" (authenticated)="resume()" />
+      }
       @if (busy()) {
         <app-spinner label="Entrando…" />
       }
     }
+    <a routerLink="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
   </div>
 </div>

@@ -17,6 +17,14 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     request.url.startsWith(environment.apiUrl + '/auth/') && !request.url.endsWith('/me');
   return next(authenticated).pipe(
     catchError((error: HttpErrorResponse) => {
+      if (
+        error.status === 403 &&
+        error.error?.code === 'TermsAcceptanceRequired' &&
+        auth.token() === token
+      ) {
+        auth.requiredTerms.set(error.error);
+        return throwError(() => error);
+      }
       if (error.status !== 401 || !token || sessionEndpoint) return throwError(() => error);
       if (!auth.token()) {
         auth.requireLogin();
@@ -36,6 +44,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       );
     }),
     catchError((error: HttpErrorResponse) => {
+      if (error.status === 403 && error.error?.code === 'TermsAcceptanceRequired') {
+        if (auth.token()) auth.requiredTerms.set(error.error);
+        return throwError(() => error);
+      }
       feedback.fail(
         error.status === 0
           ? 'Não foi possível conectar à API.'

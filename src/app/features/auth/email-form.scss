@@ -1,0 +1,36 @@
+:host,
+form,
+label {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+form {
+  background: #fff;
+  color: #382533;
+  padding: 16px;
+  border-radius: 16px;
+}
+button,
+input:not([type='checkbox']),
+a {
+  font: inherit;
+  min-height: 44px;
+  min-width: 0;
+}
+input {
+  border: 1px solid #86617b;
+  padding: 8px;
+  border-radius: 8px;
+}
+.code {
+  font: 20px monospace !important;
+  letter-spacing: 0.7em;
+  text-align: center;
+  background: repeating-linear-gradient(90deg, #f7eef5 0 15%, white 15% 16.666%);
+}
+:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 2px;
+}

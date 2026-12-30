@@ -1,0 +1,122 @@
+<button
+  type="button"
+  class="button button-outline"
+  [attr.aria-expanded]="open"
+  (click)="open = !open; readTerms()"
+>
+  Continuar com e-mail
+</button>
+@if (open) {
+  <form #form="ngForm" (ngSubmit)="submit()">
+    @if (!pending()) {
+      @if (mode === 'register') {
+        <label
+          >Nome e sobrenome<input required name="name" [(ngModel)]="name" autocomplete="name"
+        /></label>
+        <label
+          >Celular com DDD<input
+            required
+            name="phone"
+            [(ngModel)]="phone"
+            type="tel"
+            autocomplete="tel"
+        /></label>
+      }
+      <label
+        >E-mail<input
+          type="email"
+          required
+          email
+          autocomplete="email"
+          name="email"
+          [(ngModel)]="email"
+      /></label>
+    }
+    @if ((!pending() && mode !== 'reset') || (pending() && mode === 'reset')) {
+      <label
+        >{{ mode === 'reset' ? 'Nova senha' : 'Senha' }}
+        <input
+          required
+          [type]="reveal ? 'text' : 'password'"
+          name="password"
+          [(ngModel)]="password"
+          [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
+        />
+      </label>
+      <button
+        type="button"
+        [attr.aria-label]="reveal ? 'Ocultar senha' : 'Mostrar senha'"
+        (click)="reveal = !reveal"
+      >
+        {{ reveal ? '◉' : '◎' }}
+      </button>
+      @if (mode !== 'login') {
+        @for (rule of rules; track rule.label) {
+          <small>{{ rule.ok ? '✓' : '○' }} {{ rule.label }}</small>
+        }
+      }
+    }
+    @if (pending(); as state) {
+      <span>{{ masked }}</span>
+      @if (expired()) {
+        <span>Código expirado. Solicite outro.</span>
+      }
+      <label
+        >Código de seis dígitos<input
+          class="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          name="code"
+          [disabled]="busy() || expired() || !state.delivered"
+          [ngModel]="code"
+          (ngModelChange)="onCode($event)"
+      /></label>
+      <button
+        class="button"
+        [disabled]="busy() || !validCode || !state.delivered || (mode === 'reset' && !strong)"
+      >
+        Confirmar
+      </button>
+      <button type="button" [disabled]="busy() || remaining() > 0" (click)="start()">
+        Reenviar código {{ remaining() ? remaining() + ' s' : '' }}
+      </button>
+      <button type="button" [disabled]="busy()" (click)="change(mode)">Corrigir e-mail</button>
+    } @else {
+      @if (terms(); as doc) {
+        <a [href]="doc.document" target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+      }
+      @if (mode === 'register') {
+        <label
+          ><input type="checkbox" required name="accepted" [(ngModel)]="accepted" /> Li e aceito os
+          Termos de Uso</label
+        >
+      }
+      <button
+        class="button"
+        [disabled]="
+          busy() ||
+          form.invalid ||
+          (mode === 'register' && (!strong || !terms())) ||
+          (mode !== 'login' && remaining() > 0)
+        "
+      >
+        {{ mode === 'login' ? 'Entrar' : 'Enviar código' }}
+        {{ mode !== 'login' && remaining() ? remaining() + ' s' : '' }}
+      </button>
+      @if (mode === 'login') {
+        <button type="button" [disabled]="busy()" (click)="change('reset')">
+          Esqueci minha senha
+        </button>
+        @if (!business()) {
+          <button type="button" [disabled]="busy()" (click)="change('register')">
+            Criar conta
+          </button>
+        }
+      }
+    }
+    @if (mode !== 'login') {
+      <button type="button" [disabled]="busy()" (click)="change('login')">Voltar ao login</button>
+    }
+    <div role="status">{{ busy() ? 'Aguarde…' : error() }}</div>
+  </form>
+}

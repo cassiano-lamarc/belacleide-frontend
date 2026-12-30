@@ -1,3 +1,4 @@
+import { APP_AREA } from '../../core/area';
 import { AppointmentActions } from '../booking/appointment-actions';
 import { Avatar } from '../../shared/ui/photos';
 import { ButtonLoading, Skeleton } from '../../shared/ui/loading';
@@ -33,6 +34,7 @@ import { CalendarService } from './calendar.service';
   styleUrl: './calendar.scss',
 })
 export class Calendar {
+  readonly catalogPath = inject(APP_AREA) === 'combined' ? '/customer' : '/';
   readonly auth = inject(AuthService);
   readonly tenant = inject(TenantService);
   private readonly api = inject(CalendarService);

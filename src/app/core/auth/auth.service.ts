@@ -28,6 +28,13 @@ export class AuthService {
   private readonly router = inject(Router);
   private renewal?: Observable<{ token: string }>;
   private generation = 0;
+  readonly requiredTerms = signal<{ version: string; document: string } | null>(null);
+  acceptTerms(version: string) {
+    return this.api.post('/auth/terms/accept', { version, accepted: true }).pipe(
+      tap(() => this.requiredTerms.set(null)),
+      switchMap(() => this.refresh()),
+    );
+  }
   readonly token = signal('');
   readonly suggestedName = signal('');
   readonly identity = signal<Identity | null>(null);
@@ -68,6 +75,25 @@ export class AuthService {
         headers: { 'X-Session-Request': '1' },
       }),
     );
+  }
+  emailLogin(email: string, password: string, business: boolean) {
+    return this.sessionPost<{ token: string }>('email/login?business=' + business, {
+      email,
+      password,
+    }).pipe(
+      tap((result) => {
+        this.generation++;
+        this.token.set(result.token);
+        this.suggestedName.set('');
+      }),
+      switchMap(() => this.refresh()),
+    );
+  }
+  emailRequest<T>(path: string, body: unknown) {
+    return this.sessionPost<T>('email/' + path, body);
+  }
+  terms() {
+    return this.api.get<{ version: string; document: string }>('/auth/terms');
   }
   login(idToken: string, area = 'cliente') {
     return this.sessionPost<{ token: string; suggestedName?: string | null }>('google', {
@@ -122,6 +148,7 @@ export class AuthService {
     );
   }
   clear() {
+    this.requiredTerms.set(null);
     this.generation++;
     this.token.set('');
     this.identity.set(null);
@@ -131,7 +158,7 @@ export class AuthService {
     this.clear();
     const business =
       this.area === 'estabelecimento' ||
-      /^\/(painel|equipe|servicos|estabelecimento|area-estabelecimento)([/?]|$)/.test(
+      /^\/(business|painel|equipe|servicos|estabelecimento|area-estabelecimento)([/?]|$)/.test(
         this.router.url,
       );
     void this.router.navigate([business ? '/login/estabelecimento' : '/login/cliente'], {

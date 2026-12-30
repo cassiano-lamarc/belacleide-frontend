@@ -7,7 +7,6 @@ export const authGuard: CanActivateFn = (_, state) =>
   inject(Router).createUrlTree(['/login/cliente'], { queryParams: { returnUrl: state.url } });
 
 export const businessGuard: CanActivateFn = (route, state) => {
-  if (!route.queryParamMap.has('painel')) return true;
   const auth = inject(AuthService),
     router = inject(Router),
     tenant = inject(TenantService);
@@ -15,6 +14,7 @@ export const businessGuard: CanActivateFn = (route, state) => {
     return router.createUrlTree(['/login/estabelecimento'], {
       queryParams: { returnUrl: state.url },
     });
+  if (!route.queryParamMap.has('painel')) return true;
   const list = auth.identity()?.memberships ?? [];
   if (list.length === 1) {
     tenant.select(list[0].establishmentId);

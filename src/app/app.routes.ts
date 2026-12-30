@@ -1,74 +1,46 @@
-import { Routes } from '@angular/router';
-import {
-  authGuard,
-  businessGuard,
-  editEstablishmentGuard,
-  teamGuard,
-} from './core/auth/auth.guard';
+import { Routes, RedirectFunction } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+
+function legacy(prefix: string): RedirectFunction {
+  return ({ url, queryParams, fragment }) =>
+    inject(Router).createUrlTree([prefix, ...url.map((segment) => segment.path)], {
+      queryParams,
+      fragment: fragment ?? undefined,
+    });
+}
+
 export const routes: Routes = [
   {
-    path: 'meus-dados',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/auth/customer-profile').then((m) => m.CustomerProfile),
+    path: '',
+    pathMatch: 'full',
+    canActivate: [
+      (route) =>
+        route.queryParams['establishment']
+          ? inject(Router).createUrlTree(['/customer'], { queryParams: route.queryParams })
+          : true,
+    ],
+    loadComponent: () => import('./home').then((m) => m.Home),
   },
-  { path: '', loadComponent: () => import('./features/booking/booking').then((m) => m.Booking) },
+  { path: 'termos-de-uso', loadComponent: () => import('./terms').then((m) => m.Terms) },
+  { path: 'admin-bela-cleide-adm', loadComponent: () => import('./admin').then((m) => m.Admin) },
   {
-    path: 'agendar/:token',
-    loadComponent: () => import('./features/booking/booking').then((m) => m.Booking),
+    path: 'business',
+    loadChildren: () => import('./business.routes').then((m) => m.businessRoutes),
   },
-  {
-    path: 'area-estabelecimento',
-    canActivate: [businessGuard],
-    loadComponent: () => import('./features/business/business').then((m) => m.Business),
-  },
-  {
-    path: 'login/cliente',
-    data: { area: 'cliente' },
-    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
-  },
-  {
-    path: 'login/estabelecimento',
-    data: { area: 'estabelecimento' },
-    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
-  },
-  { path: 'entrar', loadComponent: () => import('./features/auth/login').then((m) => m.Login) },
-  {
-    path: 'meus-agendamentos',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/staff-calendar/calendar').then((m) => m.Calendar),
-  },
-  {
-    path: 'painel',
-    canActivate: [teamGuard],
-    loadComponent: () =>
-      import('./features/staff-calendar/management-calendar').then((m) => m.ManagementCalendar),
-    data: { team: true },
-  },
-  {
-    path: 'estabelecimento/:id/editar',
-    canActivate: [teamGuard, editEstablishmentGuard],
-    loadComponent: () =>
-      import('./features/establishment/edit-establishment').then((m) => m.EditEstablishment),
-  },
-  {
-    path: 'estabelecimento',
-    canActivate: [teamGuard],
-    loadComponent: () =>
-      import('./features/establishment/establishment').then((m) => m.EstablishmentPage),
-  },
-  {
-    path: 'equipe',
-    canActivate: [teamGuard],
-    loadComponent: () => import('./features/staff/staff').then((m) => m.StaffPage),
-  },
-  {
-    path: 'servicos',
-    canActivate: [teamGuard],
-    loadComponent: () => import('./features/service-catalog/catalog').then((m) => m.Catalog),
-  },
-  {
-    path: 'convite',
-    loadComponent: () => import('./features/staff/invitation').then((m) => m.InvitationPage),
-  },
+  { path: 'customer', loadChildren: () => import('./client.routes').then((m) => m.clientRoutes) },
+  ...['meus-dados', 'agendar/:token', 'login/cliente', 'meus-agendamentos', 'entrar'].map(
+    (path) => ({ path, redirectTo: legacy('/customer') }),
+  ),
+  ...[
+    'area-estabelecimento',
+    'login/estabelecimento',
+    'painel',
+    'estabelecimento/:id/editar',
+    'estabelecimento',
+    'equipe',
+    'servicos',
+    'convite',
+  ].map((path) => ({ path, redirectTo: legacy('/business') })),
   { path: '**', redirectTo: '' },
 ];

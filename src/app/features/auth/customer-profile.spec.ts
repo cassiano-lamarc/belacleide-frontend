@@ -83,7 +83,7 @@ it.each(['Ana', null])(
       name: "D'Ávila-Sá",
       customerEnabled: true,
     });
-    expect(navigate).toHaveBeenCalledWith('/agendar/abc', { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith('/customer/agendar/abc', { replaceUrl: true });
     http.verify();
   },
 );
@@ -115,6 +115,6 @@ it('loads the saved phone and updates the signed-in profile after editing', asyn
   const req = TestBed.inject(HttpTestingController).expectOne(environment.apiUrl + '/auth/me/name');
   expect(req.request.body.phoneNumber).toBe('(11) 9 2222-3333');
   req.flush({ ...req.request.body, phoneNumber: '+5511922223333', customerEnabled: true });
-  expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
+  expect(navigate).toHaveBeenCalledWith('/customer', { replaceUrl: true });
   expect(auth.identity()?.user.phoneNumber).toBe('+5511922223333');
 });
