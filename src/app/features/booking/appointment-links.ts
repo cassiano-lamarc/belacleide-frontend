@@ -38,16 +38,7 @@ export function events(a: Appointment, address: string, now = Date.now()) {
     end = Date.parse(a.endsAt);
   if (!a.id || a.status !== 'Confirmed' || !(start > now && end > start)) return null;
   const subject = a.serviceName + ' – ' + a.establishmentName;
-  const details = new URL('/meus-agendamentos', location.origin);
-  details.searchParams.set('appointmentId', a.id);
-  const body = [
-    'Profissional: ' + a.professionalName,
-    ...(a.price == null
-      ? []
-      : ['Valor: ' + a.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })]),
-    details.href,
-    'Consulte alterações no Bela Cleide.',
-  ].join('\n');
+  const body = 'Consulte alterações no Bela Cleide.';
   const [startdt, enddt] = [start, end].map((t) => new Date(t).toISOString());
   const dates = [startdt, enddt]
     .map((t) => t.replace(/[-:]/g, '').replace(/\.\d+Z/, 'Z'))
@@ -68,4 +59,50 @@ export function events(a: Appointment, address: string, now = Date.now()) {
       location: address,
     }),
   };
+}
+
+export function guestCalendar(a: Appointment, address: string, now = new Date()) {
+  const utc = (value: Date) =>
+    value
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}Z$/, 'Z');
+  const escape = (value: string) =>
+    value
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n?|\n/g, '\\n')
+      .replace(/[,;]/g, '\\$&');
+  const encoder = new TextEncoder();
+  const fold = (line: string) => {
+    let out = '',
+      bytes = 0;
+    for (const ch of line) {
+      const size = encoder.encode(ch).length;
+      if (bytes + size > 75) {
+        out += '\r\n ';
+        bytes = 1;
+      }
+      out += ch;
+      bytes += size;
+    }
+    return out;
+  };
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Bela Cleide//Agenda//PT-BR',
+    'BEGIN:VEVENT',
+    'UID:' + escape(a.id) + '@bela-cleide',
+    'DTSTAMP:' + utc(now),
+    'DTSTART:' + utc(new Date(a.startsAt)),
+    'DTEND:' + utc(new Date(a.endsAt)),
+    'SUMMARY:' + escape(a.serviceName + ' – ' + a.establishmentName),
+    'LOCATION:' + escape(address),
+    'DESCRIPTION:Consulte alterações no Bela Cleide.',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ]
+    .map(fold)
+    .join('\r\n');
 }

@@ -3,7 +3,7 @@
     <section class="panel" role="alert">
       <h1>Agenda indisponível</h1>
       <p>Este link é inválido ou o estabelecimento não está ativo.</p>
-      <a routerLink="/">Encontrar um estabelecimento</a>
+      <a [routerLink]="catalogPath">Encontrar um estabelecimento</a>
     </section>
   } @else {
     @if (linkToken() && loading() && !establishment()) {
@@ -45,15 +45,26 @@
               >{{ professional()?.name }} · {{ date() | date: 'dd/MM/yyyy' }} às {{ time() }}</span
             ><span>{{ establishment()?.name }}</span>
           </div>
+          @if (manageLink()) {
+            <p>
+              Guarde este link privado para consultar ou alterar a reserva. Se o perder, fale com o
+              estabelecimento.
+            </p>
+            <p>Referência {{ reservation()?.id }}</p>
+            <a class="button" [href]="manageLink()">Gerenciar reserva</a>
+          }
           <app-appointment-actions
+            [guest]="!!manageLink()"
             [appointment]="reservation()"
             [establishment]="establishment()!"
           />
           <div class="row">
-            <button matButton class="button" (click)="another()">Agendar outro serviço</button
-            ><button matButton class="button button-outline" (click)="selectTab(1)">
-              Meus agendamentos
-            </button>
+            <button matButton class="button" (click)="another()">Agendar outro serviço</button>
+            @if (!manageLink()) {
+              <button matButton class="button button-outline" (click)="selectTab(1)">
+                Meus agendamentos
+              </button>
+            }
           </div>
         </section>
       } @else {
@@ -185,7 +196,10 @@
               </p>
             }
             @if (!linkToken() && !submitting()) {
-              <a class="text-button" routerLink="/" (click)="establishment.set(null); search()"
+              <a
+                class="text-button"
+                [routerLink]="catalogPath"
+                (click)="establishment.set(null); search()"
                 >Escolher outro estabelecimento</a
               >
             }
@@ -361,6 +375,14 @@
                   </div>
                 }
               }
+              @if (guestMode() && step() === 2 && startsAt()) {
+                <app-guest-fields
+                  [(guestName)]="guestName"
+                  [(guestPhone)]="guestPhone"
+                  [(guestAccepted)]="guestAccepted"
+                  [guestTerms]="guestTerms()"
+                />
+              }
               <div class="booking-bottom">
                 @if (step() > 0) {
                   <button matButton class="text-button" (click)="goToStep(step() - 1)">
@@ -371,12 +393,20 @@
                   <button
                     matButton
                     class="button"
-                    [disabled]="!startsAt() || submitting()"
+                    [disabled]="
+                      !startsAt() ||
+                      submitting() ||
+                      (guestMode() && (!guestAccepted || !guestName || !guestPhone))
+                    "
                     (click)="confirm()"
                   >
                     <app-button-loading
                       [busy]="submitting()"
-                      [label]="auth.signedIn() ? 'Confirmar agendamento' : 'Entrar para confirmar'"
+                      [label]="
+                        auth.signedIn() || guestMode()
+                          ? 'Confirmar agendamento'
+                          : 'Entrar para confirmar'
+                      "
                       busyLabel="Confirmando…"
                     />
                   </button>

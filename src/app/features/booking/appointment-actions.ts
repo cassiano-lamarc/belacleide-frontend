@@ -1,12 +1,12 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
 
-import { finalize } from 'rxjs';
+import { finalize, of } from 'rxjs';
 import { ApiService } from '../../core/http/api.service';
 import { Appointment, Establishment } from '../../core/models';
 import { MATERIAL } from '../../shared/ui/material';
 import { DiscoveryMap } from './discovery-map';
-import { destination, events } from './appointment-links';
+import { destination, events, guestCalendar } from './appointment-links';
 
 @Component({
   selector: 'app-appointment-actions',
@@ -92,6 +92,7 @@ import { destination, events } from './appointment-links';
   `,
 })
 export class AppointmentActions {
+  readonly guest = input(false);
   readonly history = input(false);
   readonly appointment = input<Appointment>();
   readonly establishment = input<Establishment>();
@@ -141,27 +142,34 @@ export class AppointmentActions {
     if (!a || !this.calendar() || this.busy()) return;
     this.busy.set(true);
     this.message.set('');
-    this.api
-      .calendar(a.id)
-      .pipe(finalize(() => this.busy.set(false)))
-      .subscribe({
-        next: (blob) => {
-          const anchor = document.createElement('a');
-          const url = URL.createObjectURL(blob);
-          anchor.href = url;
-          anchor.download = 'agendamento.ics';
-          document.body.append(anchor);
-          anchor.click();
-          anchor.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-          this.message.set(
-            'Se o calendário não abrir, importe agendamento.ics da pasta de downloads. Confira o horário e o lembrete antes de salvar.',
-          );
-        },
-        error: () =>
-          this.message.set(
-            'Não foi possível baixar. Confira se a reserva continua confirmada e tente novamente.',
-          ),
-      });
+    const file = this.guest()
+      ? of(
+          new Blob([guestCalendar(a, this.place()?.address ?? '')], {
+            type: 'text/calendar;charset=utf-8',
+          }),
+        )
+      : this.api.calendar(a.id);
+    file.pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: (blob) => {
+        const anchor = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        anchor.href = url;
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+        } else anchor.download = 'agendamento.ics';
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        this.message.set(
+          'Se o calendário não abrir, importe agendamento.ics da pasta de downloads. Confira o horário e o lembrete antes de salvar.',
+        );
+      },
+      error: () =>
+        this.message.set(
+          'Não foi possível baixar. Confira se a reserva continua confirmada e tente novamente.',
+        ),
+    });
   }
 }

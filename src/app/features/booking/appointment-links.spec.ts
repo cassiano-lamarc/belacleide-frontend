@@ -6,7 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Appointment, Establishment } from '../../core/models';
 import { AppointmentActions } from './appointment-actions';
-import { destination, events } from './appointment-links';
+import { destination, events, guestCalendar } from './appointment-links';
 import { environment } from '../../../environments/environment';
 
 const e = {
@@ -84,4 +84,14 @@ it('aguarda ação e informa erro no download', () => {
   request.flush(new Blob(), { status: 409, statusText: 'Conflict' });
   expect(fixture.componentInstance.busy()).toBe(false);
   expect(fixture.componentInstance.message()).toContain('Não foi possível');
+});
+
+it('exporta ICS de visitante sem credenciais e dobra linhas em UTF-8', () => {
+  const text = guestCalendar(a, 'São '.repeat(40) + '\nX-FAKE:1');
+  expect(text).toContain('DTSTART:20990101T130000Z');
+  expect(text).toContain('UID:own@bela-cleide');
+  expect(text).not.toContain('private');
+  expect(text).not.toContain('\r\nX-FAKE');
+  for (const line of text.split('\r\n'))
+    expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
 });

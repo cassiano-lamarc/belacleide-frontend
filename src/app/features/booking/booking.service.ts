@@ -64,6 +64,9 @@ export class BookingService {
         date,
     );
   }
+  guest(body: unknown) {
+    return this.api.post<Appointment>('/public/booking', body);
+  }
   book(
     establishmentId: string,
     serviceId: string,

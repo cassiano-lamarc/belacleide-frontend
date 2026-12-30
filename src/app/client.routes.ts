@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 export const clientRoutes: Routes = [
   {
+    path: 'reserva',
+    loadComponent: () =>
+      import('./features/booking/guest-reservation').then((m) => m.GuestReservation),
+  },
+  {
     path: 'meus-dados',
     canActivate: [authGuard],
     loadComponent: () => import('./features/auth/customer-profile').then((m) => m.CustomerProfile),

@@ -1,3 +1,5 @@
+import { GuestFields } from './guest-fields';
+import { APP_AREA } from '../../core/area';
 import { AppointmentActions } from '../booking/appointment-actions';
 import { environment } from '../../../environments/environment';
 import { Gallery } from '../../shared/ui/photos';
@@ -59,6 +61,7 @@ interface BookingDraft {
   selector: 'app-booking',
   providers: [{ provide: MatPaginatorIntl, useClass: PortuguesePaginator }],
   imports: [
+    GuestFields,
     AppointmentActions,
     Gallery,
     Spinner,
@@ -80,6 +83,31 @@ interface BookingDraft {
   styleUrl: './booking.scss',
 })
 export class Booking implements OnInit {
+  readonly catalogPath = inject(APP_AREA) === 'combined' ? '/customer' : '/';
+  readonly guestMode = signal(false);
+  readonly guestTerms = signal<{ version: string; document: string } | null>(null);
+  guestName = '';
+  guestPhone = '';
+  guestAccepted = false;
+  private secret = '';
+  readonly manageLink = signal('');
+  private bookGuest() {
+    if (!this.secret)
+      this.secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('');
+    return this.api.guest({
+      establishmentId: this.establishment()!.id,
+      serviceId: this.service()!.id,
+      membershipId: this.professional()!.id,
+      startsAt: this.startsAt(),
+      name: this.guestName,
+      phone: this.guestPhone,
+      accepted: this.guestAccepted,
+      version: this.guestTerms()?.version,
+      secret: this.secret,
+    });
+  }
   readonly auth = inject(AuthService);
   private readonly api = inject(BookingService);
   private readonly router = inject(Router);
@@ -335,6 +363,13 @@ export class Booking implements OnInit {
   }
 
   ngOnInit() {
+    if (this.route.snapshot.queryParamMap.get('guest') === '1' && !this.auth.signedIn()) {
+      this.guestMode.set(true);
+      this.auth.terms().subscribe({
+        next: (t) => this.guestTerms.set(t),
+        error: () => this.feedback.fail('Termos indisponíveis.'),
+      });
+    }
     if (this.browser)
       this.clockTimer = setInterval(() => {
         this.currentInstant.set(Date.now());
@@ -662,9 +697,10 @@ export class Booking implements OnInit {
       } satisfies BookingDraft),
     );
     if (
-      !this.auth.signedIn() ||
-      this.auth.needsName() ||
-      (this.auth.identity() && !this.auth.identity()?.user.phoneNumber?.trim())
+      !this.guestMode() &&
+      (!this.auth.signedIn() ||
+        this.auth.needsName() ||
+        (this.auth.identity() && !this.auth.identity()?.user.phoneNumber?.trim()))
     ) {
       void this.router.navigate([this.auth.signedIn() ? '/meus-dados' : '/login/cliente'], {
         queryParams: {
@@ -678,17 +714,23 @@ export class Booking implements OnInit {
     this.submitting.set(true);
     this.bookingRequest = this.progress
       .block('Confirmando agendamento…', () =>
-        this.api.book(
-          this.establishment()!.id,
-          this.service()!.id,
-          this.professional()!.id,
-          this.startsAt(),
-          this.key,
-        ),
+        this.guestMode()
+          ? this.bookGuest()
+          : this.api.book(
+              this.establishment()!.id,
+              this.service()!.id,
+              this.professional()!.id,
+              this.startsAt(),
+              this.key,
+            ),
       )
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (appointment) => {
+          if (this.guestMode()) {
+            this.manageLink.set(location.origin + '/customer/reserva#' + this.secret);
+            this.secret = '';
+          }
           this.clearDraft();
           this.service.update((service) =>
             service
@@ -732,6 +774,8 @@ export class Booking implements OnInit {
   }
 
   another() {
+    this.manageLink.set('');
+    this.guestAccepted = false;
     this.selectTab(0);
     this.weekRequest?.unsubscribe();
     this.availabilityRequest?.unsubscribe();

@@ -1,0 +1,28 @@
+<fieldset class="guest-fields">
+  <legend>Dados do visitante</legend>
+  <label
+    >Nome e sobrenome<input
+      [ngModel]="guestName()"
+      (ngModelChange)="guestName.set($event)"
+      autocomplete="name"
+  /></label>
+  <label
+    >Celular +55<input
+      [ngModel]="guestPhone()"
+      (ngModelChange)="format($event)"
+      type="tel"
+      placeholder="(11) 9 1234-5678"
+      autocomplete="tel-national"
+  /></label>
+  @if (guestTerms(); as doc) {
+    <label
+      ><input
+        type="checkbox"
+        [ngModel]="guestAccepted()"
+        (ngModelChange)="guestAccepted.set($event)"
+      />
+      Li e aceito os
+      <a [href]="doc.document" target="_blank" rel="noopener noreferrer">Termos de Uso</a></label
+    >
+  }
+</fieldset>
