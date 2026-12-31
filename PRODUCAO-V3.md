@@ -28,3 +28,8 @@ Build aprovado. Vitest passou nos 121 testes em 30 arquivos. O script usa Chrome
 ## Limites da validação
 
 Faltam staging com Google, entrega real pelo Resend, importação física no iOS, Android e Windows, E2E com usuários de dois tenants e revisão de todas as telas autenticadas com zoom e teclado. Verificar as ações de equipe com nomes extensos e tecnologias assistivas. Revisar a política de privacidade quando o documento existir. Não ativar WhatsApp ou verificação telefônica. Não publicar antes da homologação e aprovação humana.
+
+O arquivo público /termos-v1-0.html contém a versão 1.0 com dados em aberto.
+Para habilitar o aceite após aprovação, configure Terms__Version=1.0 e Terms__Url
+com a URL HTTPS desse arquivo no domínio do frontend. Preserve o arquivo após
+o primeiro aceite e publique alterações em uma nova versão.

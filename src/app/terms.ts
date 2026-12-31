@@ -14,6 +14,7 @@ import { AuthService } from './core/auth/auth.service';
         >
       } @else {
         <p role="status">{{ status() }}</p>
+        <a href="/termos-v1-0.html">Consultar versão 1.0 com dados em aberto</a>
       }
     </section>
   `,
@@ -27,7 +28,7 @@ export class Terms {
       .subscribe({
         next: (value) => this.doc.set(value),
         error: () =>
-          this.status.set('O documento ainda não está disponível. Tente novamente mais tarde.'),
+          this.status.set('Não foi possível confirmar a versão vigente.'),
       });
   }
 }
