@@ -98,6 +98,33 @@ describe('Google login', () => {
     expect(navigation).toHaveBeenCalledWith('/customer');
   });
 
+  it('keeps the Google session for explicit terms acceptance and reloads identity', () => {
+    const { callback, http, navigation } = setupGoogle();
+    const auth = TestBed.inject(AuthService);
+    const terms = {
+      code: 'TermsAcceptanceRequired',
+      version: '1.0',
+      document: 'https://example.org/terms',
+    };
+    callback({ credential: 'google-token' });
+    http.expectOne(environment.apiUrl + '/auth/google').flush({ token: 'api-token' });
+    http.expectOne(environment.apiUrl + '/auth/me').flush(terms, {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    expect(auth.requiredTerms()).toEqual(terms);
+    expect(navigation).not.toHaveBeenCalled();
+    http.expectNone(environment.apiUrl + '/auth/terms/accept');
+    auth.acceptTerms(terms.version).subscribe();
+    const request = http.expectOne(environment.apiUrl + '/auth/terms/accept');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer api-token');
+    expect(request.request.body).toEqual({ version: '1.0', accepted: true });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(environment.apiUrl + '/auth/me').flush({ user: { name: 'Ana' }, memberships: [] });
+    expect(auth.requiredTerms()).toBeNull();
+    expect(auth.identity()?.user.name).toBe('Ana');
+  });
+
   it('requests confirmation of the suggested name before completing customer signup', () => {
     const { callback, http } = setupGoogle();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

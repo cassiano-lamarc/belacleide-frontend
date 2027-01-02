@@ -61,6 +61,7 @@ export class Login implements AfterViewInit {
   readonly busy = signal(false);
   ngAfterViewInit() {
     if (!this.admin() && this.auth.signedIn()) {
+      if (this.auth.requiredTerms()) return;
       if (this.area === 'cliente') {
         this.resume();
         return;
@@ -167,6 +168,7 @@ export class Login implements AfterViewInit {
               },
               error: (error: HttpErrorResponse) => {
                 this.busy.set(false);
+                if (error.status === 403 && error.error?.code === 'TermsAcceptanceRequired') return;
                 this.auth.clear();
                 this.feedback.fail(
                   error.status === 0

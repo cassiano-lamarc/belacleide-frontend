@@ -114,6 +114,7 @@ export class EmailForm {
       },
       error: () => {
         this.busy.set(false);
+        if (this.auth.requiredTerms()) return;
         this.error.set('Confira os dados e o acesso a esta área.');
       },
     });
